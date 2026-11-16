@@ -2,10 +2,10 @@
 
 Single source of truth for where the project stands. Rules for updating it are in `AGENTS.md` section 9.
 
-**Last updated:** 2026-11-16 (T17 REST API VERIFIED by owner; next T18 deploy)
+**Last updated:** 2026-11-16 (T14c dashboards verified; T13 verified — receipt design open; next T18 deploy)
 **Current phase:** Modules 1-4 hard complete. Agreed order 2026-11-12: T17 (verified) → T18 deploy → T20 profile photos → T21 public school pages → final UI pass; Analytics stays optional (owner decides later).
-**Current task:** T17 REST API (only where useful) — DONE (verified by owner 2026-11-16): read-only API v1 at `/api/v1/` with token login; 37 tests; full suite 604 passed; commit `005a715`.
-**Next task (exact steps):** T18 production deployment on Render — 1) spec: Render project + Postgres, build/run commands, `prod.py` settings wired to env vars, `collectstatic`, Gunicorn/Whitenoise, custom domain HTTPS, wire the real SMS provider (console sender replaced per channel config); 2) owner approval; 3) build. Then T20 profile photos, T21 public school pages, final UI pass.
+**Current task:** Pre-T18 verification pass: T13 DONE (verified, receipt design deferred to UI pass), T14c DONE (verified, accepted as-is). Still to confirm: T10 attendance (owner believes they checked it before), T19b nav shell.
+**Next task (exact steps):** 1) Owner confirms T10 + T19b (or spot-checks them). 2) T18 production deployment on Render — spec: Render project + Postgres, build/run commands, prod settings from env, Gunicorn/WhiteNoise, HTTPS, real SMS provider, nightly backup schedule; owner approval; build. Then T20 profile photos, T21 public school pages, final UI pass (incl. receipt + dashboard + nav matching to the owner's latest design upload).
 
 ## Task boardStatuses: `TODO`, `IN PROGRESS`, `DONE (unverified)`, `DONE (verified)`.
 
@@ -29,7 +29,7 @@ Single source of truth for where the project stands. Rules for updating it are i
 | T7d | Admin resets a user's password (temporary password, forced change) for users without email | DONE (unverified in browser) | Commit `52a3727`; 8 tests in apps/accounts/test_password_admin.py; 389 passed |
 | T12 | Assessments, results, grading, workflow, report cards (PDF) | DONE (verified) | T12a verified 2026-10-28; T12b/c workflow + notifications verified in browser; T12d PDF verified; T12e ranking/totals/attendance + HTML restyle approved by owner 2026-10-30. 381 tests passed |
 | T13 | Finance: fee structures, invoices, payments, receipts, balances | DONE (verified by owner 2026-11-16) | T13a model, T13b services, T13c pages. 257 tests passed on 2026-10-26; idempotent payments, no overpay, audit, tenant isolation. Invoice print fixed in round 2 (`9c9e965`). OPEN: receipt design — owner will supply the latest design (with the final UI pass) |
-| T14 | Dashboards, announcements, notifications, timetable | IN PROGRESS | T14a verified 2026-11-03 (`4800bdc`); T14b verified 2026-11-04 (36 timetable tests); T14c dashboards DONE (unverified) — 486 suite |
+| T14 | Dashboards, announcements, notifications, timetable | DONE (verified) | T14a verified 2026-11-03 (`4800bdc`); T14b verified 2026-11-04 (36 timetable tests); T14c dashboards verified by owner 2026-11-16 with real data (incl. bursar dashboard via test bursar1 + audited payments) — accepted as-is; notices card kept; teacher/parent/bursar canvas matching deferred to the final UI pass |
 | T15 | Documents, analytics, audit log — T15a audit log DONE (verified by owner), T15b documents DONE (verified by owner 2026-11-04) | IN PROGRESS (analytics optional/later) | 10 audit + 21 documents tests; 517 passed |
 | T16 | Security hardening (login attempt limiting, backups, file security, production settings) | DONE (verified) | db_backup + rotation + DEBUG guard, 7 tests, commit `12d30b3`; identifier-lockout regression test; H1-H5 already covered axes/audit/file security/prod settings. Verified 2026-11-12: real dump under `backups/` + GitHub Actions run #20 green |
 | T17 | REST API (only where useful) | DONE (verified by owner 2026-11-16) | Read-only API v1: `apps/api` (token login + me/children/announcements/timetable/child-results), 37 tests, suite 604, commit `005a715` |
@@ -51,6 +51,12 @@ Single source of truth for where the project stands. Rules for updating it are i
 | P3 | Parent portal step 3: report card HTML + PDF for linked parents | DONE (verified) | Owner opened/downloaded the PDF from the portal; label size fixed on their feedback. 20 portal tests; 376 passed |
 
 ## Task log (newest first)
+
+### T14c dashboards VERIFIED by owner + test bursar account seeded (2026-11-16, docs + dev data)
+- Owner walked the dashboards with live data and said they are good: T14c marked DONE (verified). Owner accepted the dashboards as-is — "Latest notices" card KEPT; matching teacher/parent/bursar dashboards to the canvas designs deferred to the final UI pass (owner will upload the latest design)
+- Dev DB: created test account `bursar1` (BURSAR @ Five Star Model School, password known to owner, dev-only). Recorded 3 payments through `fees.record_payment` via a RequestFactory request shaped like the middleware's (same pattern as conftest `make_request`), so every payment is audited under `bursar1`: INV-0001 Aishat ₦110,000 cash FSS-RCPT-002 (paid), INV-0002 Femi ₦45,000 transfer FSS-RCPT-003 (part paid), INV-0003 Olumide ₦45,000 transfer FSS-RCPT-004 (part paid)
+- Term state after seeding: 74 invoices (70 unpaid / 3 part paid / 1 paid), 4 payments. First Term 2026/2027 is the school's current period
+- Note for later: no app flow creates staff accounts — teachers/bursars were created via /admin/; a future "Add staff member" page would be a nice post-pilot addition. Student logins confirmed NOT built (by design for now; deferred until after T18/T20/T21 — pilot pupils don't need accounts, parents already see child data)
 
 ### Fix round 2: printed invoice must read as a document, not boxed cards (2026-11-16, 604 passed)
 - Owner's second report: paper still carried the app look (gray page background, rounded white cards with rings/shadows). Round 1 had removed only the nav chrome
