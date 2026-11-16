@@ -19,6 +19,12 @@
     outline: 2px solid var(--color-brand-600);
     outline-offset: 2px;
   }
+  @media print {
+    /* Never print the app's page background — paper stays white */
+    body {
+      background: #fff !important;
+    }
+  }
 }
 
 @layer components {

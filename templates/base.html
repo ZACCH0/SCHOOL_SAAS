@@ -178,9 +178,9 @@
   </script>
 
   <div class="{% if request.membership and nav_items %}md:pl-60 print:pl-0{% endif %}">
-    <div class="{% if request.membership and nav_items %}mx-auto max-w-6xl px-4 py-6 md:py-8{% else %}mx-auto max-w-6xl px-4 py-6{% endif %}">
+    <div class="{% if request.membership and nav_items %}mx-auto max-w-6xl px-4 py-6 md:py-8{% else %}mx-auto max-w-6xl px-4 py-6{% endif %} print:max-w-none print:px-0 print:py-0">
       {% include "partials/messages.html" %}
-      <main id="main" {% if request.membership and nav_items %}class="pb-28 md:pb-8"{% endif %}>{% block content %}{% endblock %}</main>
+      <main id="main" {% if request.membership and nav_items %}class="pb-28 md:pb-8 print:pb-0"{% endif %}>{% block content %}{% endblock %}</main>
     </div>
   </div>
 </body>
