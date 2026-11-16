@@ -2,10 +2,10 @@
 
 Single source of truth for where the project stands. Rules for updating it are in `AGENTS.md` section 9.
 
-**Last updated:** 2026-11-12 (T17 REST API v1 built and committed `005a715`; owner to verify one endpoint in a terminal, then T18 deploy)
-**Current phase:** Modules 1-4 hard complete. Agreed order 2026-11-12: T17 (built) → T18 deploy → T20 profile photos → T21 public school pages → final UI pass; Analytics stays optional (owner decides later).
-**Current task:** T17 REST API (only where useful) — DONE (unverified): read-only API v1 at `/api/v1/` with token login; 37 tests; full suite 604 passed; commit `005a715`.
-**Next task (exact steps):** 1) Owner spot-checks the API: `python manage.py runserver`, then in a browser hit `/api/v1/me/` while logged in (JSON, no login wall) and optionally POST an identifier+password to `/api/v1/token/`. 2) T18 production deployment on Render (wire the real SMS provider). 3) T20 profile photos, T21 public school pages, final UI pass.
+**Last updated:** 2026-11-16 (T17 REST API VERIFIED by owner; next T18 deploy)
+**Current phase:** Modules 1-4 hard complete. Agreed order 2026-11-12: T17 (verified) → T18 deploy → T20 profile photos → T21 public school pages → final UI pass; Analytics stays optional (owner decides later).
+**Current task:** T17 REST API (only where useful) — DONE (verified by owner 2026-11-16): read-only API v1 at `/api/v1/` with token login; 37 tests; full suite 604 passed; commit `005a715`.
+**Next task (exact steps):** T18 production deployment on Render — 1) spec: Render project + Postgres, build/run commands, `prod.py` settings wired to env vars, `collectstatic`, Gunicorn/Whitenoise, custom domain HTTPS, wire the real SMS provider (console sender replaced per channel config); 2) owner approval; 3) build. Then T20 profile photos, T21 public school pages, final UI pass.
 
 ## Task boardStatuses: `TODO`, `IN PROGRESS`, `DONE (unverified)`, `DONE (verified)`.
 
@@ -32,7 +32,7 @@ Single source of truth for where the project stands. Rules for updating it are i
 | T14 | Dashboards, announcements, notifications, timetable | IN PROGRESS | T14a verified 2026-11-03 (`4800bdc`); T14b verified 2026-11-04 (36 timetable tests); T14c dashboards DONE (unverified) — 486 suite |
 | T15 | Documents, analytics, audit log — T15a audit log DONE (verified by owner), T15b documents DONE (verified by owner 2026-11-04) | IN PROGRESS (analytics optional/later) | 10 audit + 21 documents tests; 517 passed |
 | T16 | Security hardening (login attempt limiting, backups, file security, production settings) | DONE (verified) | db_backup + rotation + DEBUG guard, 7 tests, commit `12d30b3`; identifier-lockout regression test; H1-H5 already covered axes/audit/file security/prod settings. Verified 2026-11-12: real dump under `backups/` + GitHub Actions run #20 green |
-| T17 | REST API (only where useful) | DONE (unverified) | Read-only API v1: `apps/api` (token login + me/children/announcements/timetable/child-results), 37 tests, suite 604, commit `005a715` |
+| T17 | REST API (only where useful) | DONE (verified by owner 2026-11-16) | Read-only API v1: `apps/api` (token login + me/children/announcements/timetable/child-results), 37 tests, suite 604, commit `005a715` |
 | T18 | Production deployment (Render) and school pilot | TODO | CI workflow ready for `tests` on push |
 | T7e | Login by phone or email with password; one-time codes (email free, SMS paid) only for activation and password reset; per-school SMS credit and rate limits | DONE (owner verified 2026-11-10) | Commit `3da4f47`; 66 accounts tests; 559 suite |
 | H1 | Production settings file and clean `check --deploy` | DONE (verified) | 78 passed; check --deploy has no errors, only W005/W021 (HSTS subdomains and preload) left on purpose until deployment |
@@ -51,6 +51,10 @@ Single source of truth for where the project stands. Rules for updating it are i
 | P3 | Parent portal step 3: report card HTML + PDF for linked parents | DONE (verified) | Owner opened/downloaded the PDF from the portal; label size fixed on their feedback. 20 portal tests; 376 passed |
 
 ## Task log (newest first)
+
+### T17 REST API VERIFIED by owner (2026-11-16, docs only)
+- Owner checked the API and said "verified": `/api/v1/me/` returned JSON while logged in and the token endpoint worked. T17 marked DONE (verified). No code changes; suite stands at 604 passed.
+- Next: T18 production deployment on Render (spec → owner approval → build), then T20 profile photos, T21 public school pages, final UI pass.
 
 ### T17 REST API v1 built (2026-11-12, commit `005a715`, 604 passed)
 - Spec approved by owner: SMALL read-only API, token auth for future phone apps, 5 GET endpoints, no writes
