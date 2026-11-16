@@ -4,8 +4,23 @@
 {% block title %}{{ invoice.number }}{% endblock %}
 
 {% block content %}
-  {% include "partials/fees_tabs.html" %}
-  {% include "components/page_header.html" with crumb="Fees / Invoices" title=invoice.number subtitle=invoice.period.name %}
+  <div class="print:hidden">
+    {% include "partials/fees_tabs.html" %}
+    {% include "components/page_header.html" with crumb="Fees / Invoices" title=invoice.number subtitle=invoice.period.name %}
+    <div class="mb-5">
+      <button type="button" onclick="window.print()"
+              class="rounded-lg border border-line bg-white px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50">
+        Print invoice
+      </button>
+    </div>
+  </div>
+
+  {# Print-only masthead: on paper the invoice must carry the school name, which the screen header shows #}
+  <div class="hidden print:mb-4 print:block">
+    <p class="text-2xl font-bold text-brand-700">{{ invoice.school.name }}</p>
+    <p class="text-sm text-muted">{{ invoice.school.town|default:"" }}{% if invoice.school.town and invoice.school.state %}, {% endif %}{{ invoice.school.state|default:"" }}</p>
+    <p class="mt-1 text-sm font-semibold text-ink">Invoice {{ invoice.number }} · {{ invoice.period.name }} {{ invoice.session.name }}</p>
+  </div>
 
   <div class="mb-5 grid gap-3 md:grid-cols-2">
     <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-line">
@@ -57,7 +72,7 @@
     </table>
   </div>
 
-  <div class="grid gap-4 md:grid-cols-2">
+  <div class="grid gap-4 md:grid-cols-2 print:hidden">
     <div class="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-line">
       <p class="mb-2 font-semibold">Record a payment</p>
       {% if invoice.balance <= 0 %}

@@ -52,6 +52,13 @@ Single source of truth for where the project stands. Rules for updating it are i
 
 ## Task log (newest first)
 
+### Fix: invoice printed the whole page instead of the invoice card (2026-11-16, 604 passed)
+- Found by the owner during the T13 browser verification (pre-T18 check of T13/T10/T14c/T19b): using the browser's print on the invoice detail page printed the app chrome (sidebar, top bar, tabs, forms), not the invoice
+- Fix is print styling only, no view/model changes: `templates/base.html` marks drawer, top bar, desktop sidebar and bottom tab bar `print:hidden` and drops the `md:pl-60` offset on print (every page now prints clean); body prints on white; `templates/partials/fees_tabs.html` tabs `print:hidden` (all fee pages); `templates/fees/invoice_detail.html` hides the Record-payment/Payments-received action cards on print, adds a print-only masthead (school name + town/state + invoice number + term — details the screen header supplied) and a screen-only "Print invoice" button (`window.print()`)
+- CSS rebuilt (`print:` variants compiled). `pytest -q` 604 passed; no migrations (template-only)
+- Owner check: reopen an invoice, click "Print invoice" (or Ctrl+P) — paper should show masthead + student card + totals + item table only
+- Commit: `fix: print styles - invoice prints as invoice card only`
+
 ### T17 REST API VERIFIED by owner (2026-11-16, docs only)
 - Owner checked the API and said "verified": `/api/v1/me/` returned JSON while logged in and the token endpoint worked. T17 marked DONE (verified). No code changes; suite stands at 604 passed.
 - Next: T18 production deployment on Render (spec → owner approval → build), then T20 profile photos, T21 public school pages, final UI pass.

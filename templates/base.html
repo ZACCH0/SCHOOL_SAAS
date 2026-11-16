@@ -7,14 +7,14 @@
   <title>{% block title %}School Platform{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/output.css' %}">
 </head>
-<body class="min-h-screen bg-page text-ink">
+<body class="min-h-screen bg-page text-ink print:bg-white">
   <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
   {% if request.membership and nav_items %}
     {# ----- Drawer (phone + tablet, opened from the Menu button or the More tab) ----- #}
     <button id="app-backdrop" type="button" data-nav-close aria-label="Close menu"
-            class="fixed inset-0 z-40 cursor-default bg-ink/40" hidden></button>
+            class="fixed inset-0 z-40 cursor-default bg-ink/40 print:hidden" hidden></button>
     <aside id="app-drawer" aria-hidden="true"
-           class="invisible fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] -translate-x-full flex-col border-r border-line bg-white px-3 py-4 transition-transform duration-200 md:hidden">
+           class="invisible fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] -translate-x-full flex-col border-r border-line bg-white px-3 py-4 transition-transform duration-200 md:hidden print:hidden">
       <div class="flex items-center justify-between px-2">
         <span class="text-lg font-semibold text-brand-700">School Platform</span>
         <button type="button" data-nav-close aria-label="Close menu"
@@ -48,7 +48,7 @@
     </aside>
 
     {# ----- Top bar (phone + tablet): Menu button + platform name, per the tablet canvas ----- #}
-    <header class="sticky top-0 z-30 bg-brand-700 text-white md:hidden">
+    <header class="sticky top-0 z-30 bg-brand-700 text-white md:hidden print:hidden">
       <div class="flex items-center justify-between gap-3 px-4 py-3">
         <button type="button" data-nav-open aria-controls="app-drawer"
                 class="inline-flex h-11 items-center rounded-lg border border-white/60 px-3 text-sm font-semibold text-white">
@@ -66,7 +66,7 @@
     </header>
 
     {# ----- Sidebar (desktop, per the dashboard canvas): brand + links at the top, account at the bottom ----- #}
-    <aside class="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-white px-3 py-4 md:flex">
+    <aside class="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-white px-3 py-4 md:flex print:hidden">
       <a href="/" class="px-2 text-lg font-semibold text-brand-700">School Platform</a>
       <nav aria-label="Main" class="mt-4 flex-1 overflow-y-auto">
         {% include "partials/nav_items.html" %}
@@ -94,7 +94,7 @@
     </aside>
 
     {# ----- Bottom tab bar (phone + tablet): role favourites + More, per the parent app canvas ----- #}
-    <nav aria-label="Quick navigation" class="fixed bottom-0 inset-x-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav aria-label="Quick navigation" class="fixed bottom-0 inset-x-0 z-30 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
       <ul class="flex items-stretch">
         {% for item in nav_favourites %}
           <li class="min-w-0 flex-1">
@@ -177,7 +177,7 @@
     });
   </script>
 
-  <div class="{% if request.membership and nav_items %}md:pl-60{% endif %}">
+  <div class="{% if request.membership and nav_items %}md:pl-60 print:pl-0{% endif %}">
     <div class="{% if request.membership and nav_items %}mx-auto max-w-6xl px-4 py-6 md:py-8{% else %}mx-auto max-w-6xl px-4 py-6{% endif %}">
       {% include "partials/messages.html" %}
       <main id="main" {% if request.membership and nav_items %}class="pb-28 md:pb-8"{% endif %}>{% block content %}{% endblock %}</main>
