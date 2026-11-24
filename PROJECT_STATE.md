@@ -2,7 +2,7 @@
 
 Single source of truth for where the project stands. Rules for updating it are in `AGENTS.md` section 9.
 
-**Last updated:** 2026-11-16 (T14c dashboards verified; T13 verified — receipt design open; next T18 deploy)
+**Last updated:** 2026-11-24 (requirements checklist brought in line with the verified board; next T18 deploy)
 **Current phase:** Modules 1-4 hard complete. Agreed order 2026-11-12: T17 (verified) → T18 deploy → T20 profile photos → T21 public school pages → final UI pass; Analytics stays optional (owner decides later).
 **Current task:** Pre-T18 verification pass: T13 DONE (verified, receipt design deferred to UI pass), T14c DONE (verified, accepted as-is). Still to confirm: T10 attendance (owner believes they checked it before), T19b nav shell.
 **Next task (exact steps):** 1) Owner confirms T10 + T19b (or spot-checks them). 2) T18 production deployment on Render — spec: Render project + Postgres, build/run commands, prod settings from env, Gunicorn/WhiteNoise, HTTPS, real SMS provider, nightly backup schedule; owner approval; build. Then T20 profile photos, T21 public school pages, final UI pass (incl. receipt + dashboard + nav matching to the owner's latest design upload).
@@ -51,6 +51,14 @@ Single source of truth for where the project stands. Rules for updating it are i
 | P3 | Parent portal step 3: report card HTML + PDF for linked parents | DONE (verified) | Owner opened/downloaded the PDF from the portal; label size fixed on their feedback. 20 portal tests; 376 passed |
 
 ## Task log (newest first)
+
+### Docs: requirements checklist aligned with the verified board (2026-11-24, docs only)
+- `REQUIREMENTS.md` section 2 (Roles) and section 3 (Foundation) were still unticked although the code and tests have existed for weeks. Checked the code before ticking: `apps/schools/models.py` (`School`, `Membership.Role` = owner/admin/teacher/bursar/parent/student), `apps/academics/models.py` (`AcademicSession`, `AcademicPeriod`), `apps/schools/permissions.py` (`role_required`, `require_role`, `RoleRequiredMixin`), `apps/schools/service_helpers.py` (`ensure_owned`), `apps/schools/lookups.py` (`get_for_school_or_404`)
+- Ticked: School Owner, School Admin, Teacher, Bursar; School model, Membership, tenant isolation + managers, Academic Session/Period, backend role checks. Each tick carries a short note naming where it is enforced
+- Deliberately left unticked with a "NOT BUILT" note: **Platform Super Admin** (no platform role exists; Django admin only, already in Known issues) and **Student** (`Membership.Role.STUDENT` exists but no student login/portal — matches the recorded decision to defer it)
+- Also cleared three Known-issues lines that were already resolved: login limiting "arrives with H2" (H2 verified), "users without email cannot reset until T7d" (T7d + T7e SMS codes verified), "No audit log yet (T15)" (T15a verified)
+- Flagged, NOT changed (needs owner decision): line 628 says the real templates still use indigo/slate and "must be moved to the palette (T19)", while the board marks T19 DONE (verified). A grep confirms 136 indigo/slate class usages remain across templates (heaviest: `admissions/applicant_detail.html` 15, `results/report_card.html` 12, `classes/class_detail.html` 8, `audit/list.html` 7). Either T19's scope was the shell only, or the palette pass is still open — the final UI pass should own it
+- Docs only, no code or templates touched; no migrations; suite not re-run (last recorded run 604 passed). Commit: `docs: tick built roles and foundation items in requirements`
 
 ### T14c dashboards VERIFIED by owner + test bursar account seeded (2026-11-16, docs + dev data)
 - Owner walked the dashboards with live data and said they are good: T14c marked DONE (verified). Owner accepted the dashboards as-is — "Latest notices" card KEPT; matching teacher/parent/bursar dashboards to the canvas designs deferred to the final UI pass (owner will upload the latest design)
@@ -647,11 +655,10 @@ Owner approved the design: slot per class (optional section override), subject=N
 - `apps/fees/views.py` keeps its own `_current_period`; the shared helpers now live in `apps/academics/selectors.py` (`session_periods`, `current_or_last_period`) — fees can switch to them in a later cleanup
 - Report-card access for teachers is one rule for now (any assignment for the pupil's class); per-subject scoped report-card access can be tightened if the owner wants it
 - Report card shows the mean of subject percentages; class position/ranking is now built behind `School.show_ranking` (default off; owner can enable per school in admin)
-- Login attempt limiting arrives with H2; proxy IP settings still to be set at deployment
+- Login attempt limiting is in place (H2 verified); proxy IP settings (`AXES_IPWARE_*`) still to be set at deployment (T18)
 - Platform super admin has no dedicated permission helper or screens; uses Django admin
 - `bulk_create()` and `.update()` skip `AcademicPeriod.clean()`; use normal saves or forms
-- Users without an email cannot self-reset a password until T7d
-- No audit log yet (T15)
+- Student logins are not built (no student portal); `Membership.Role.STUDENT` exists but is unused by any page
 - Brand name is a placeholder ("School Platform")
 - Seed data for testing is planned (CSV files and a management command)
 

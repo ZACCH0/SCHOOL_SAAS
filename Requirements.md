@@ -13,24 +13,24 @@ Types: **REQ** = product requirement, **TECH** = implementation rule, **FUTURE**
 
 ## 2. Roles (server-side enforced)
 
-- [ ] Platform Super Admin (not the same as a school admin)
-- [ ] School Owner
-- [ ] School Admin
-- [ ] Teacher (only authorized classes/subjects)
-- [ ] Bursar/Accountant (finance access only)
+- [ ] Platform Super Admin (not the same as a school admin) — NOT BUILT. No platform-level role exists yet; only per-school roles in `Membership.Role`
+- [x] School Owner — DONE: `Membership.Role.OWNER`, enforced by `@role_required`/`require_role`; owner-only surfaces include audit log, documents upload, admissions, configuration
+- [x] School Admin — DONE: `Membership.Role.ADMIN`, same enforcement path as owner across every manager view and service
+- [x] Teacher (only authorized classes/subjects) — DONE: `TeacherAssignment` per session; score entry, timetable and "My timetable" all derived from assignments, never trusted from the client
+- [x] Bursar/Accountant (finance access only) — DONE: `Membership.Role.BURSAR`; finance pages and the bursar dashboard, refused on academic/config pages
 - [x] Parent/Guardian (one account, multiple children, own children only) — DONE (verified) 2026-10-30: office creates parent accounts; "My children" + child page (published results + fee balances, read-only); report card HTML + PDF via GuardianLink; role-guarded, own-school only
-- [ ] Student (own records only)
+- [ ] Student (own records only) — NOT BUILT. `Membership.Role.STUDENT` exists but no student login or portal; deliberately deferred until after T18/T20/T21
 
 ## 3. Foundation (current phase)
 
 - [x] Project structure, split settings, `.env` secrets, PostgreSQL, pytest config
 - [x] Custom User (username login, optional email and phone) — built and verified; T7e added 2026-11-10: login and password reset accept username, email or phone; one-time codes (email free, SMS console until T18) for activation and password reset; OWNER VERIFIED 2026-11-10
 - [x] Login attempt limiting and audit log (H2/H3)
-- [ ] School (tenant) model
-- [ ] Membership (user, school, role)
-- [ ] Tenant-scoped queries/managers and tenant isolation tests
-- [ ] Academic Session and Academic Period (configurable, not hard-coded)
-- [ ] Roles and permission checks on the backend
+- [x] School (tenant) model — DONE (verified) T3: `apps.schools.School`, 7 tests
+- [x] Membership (user, school, role) — DONE (verified) T3: user + school + one role, unique per pair
+- [x] Tenant-scoped queries/managers and tenant isolation tests — DONE: `SchoolOwnedModel` + `.for_school()`; every school-owned app ships isolation tests, including lookup-by-ID 404s
+- [x] Academic Session and Academic Period (configurable, not hard-coded) — DONE (verified) T4/T5: per-school sessions and periods with one current period, 21 tests
+- [x] Roles and permission checks on the backend — DONE: `@role_required` on views, `require_role` + `ensure_owned` in services, `get_for_school_or_404` for lookups; role matrix tests across every module
 
 ## 4. Modules (build in this order, one at a time)
 
