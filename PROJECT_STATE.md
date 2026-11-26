@@ -4,7 +4,7 @@ Single source of truth for where the project stands. Rules for updating it are i
 
 **Last updated:** 2026-11-26 (brand name chosen: Skulmark; next T18 deploy)
 **Current phase:** Modules 1-4 hard complete. Agreed order 2026-11-12: T17 (verified) → T18 deploy → T20 profile photos → T21 public school pages → final UI pass; Analytics stays optional (owner decides later).
-**Current task:** T18 deployment spec written (`specs/T18_DEPLOY_SPEC.md`) and **awaiting owner approval**. Pre-T18: still to confirm T10 attendance and T19b nav shell.
+**Current task:** T18 deployment spec v2 written (`specs/T18_DEPLOY_SPEC.md`) — **Render Free + Neon Free + R2 + GitHub Actions backups**, awaiting owner approval. Pre-T18: still to confirm T10 attendance and T19b nav shell.
 **Next task (exact steps):** 1) Owner confirms T10 + T19b (or spot-checks them). 2) T18 production deployment on Render — spec: Render project + Postgres, build/run commands, prod settings from env, Gunicorn/WhiteNoise, HTTPS, real SMS provider, nightly backup schedule; owner approval; build. Then T20 profile photos, T21 public school pages, final UI pass (incl. receipt + dashboard + nav matching to the owner's latest design upload).
 
 ## Task boardStatuses: `TODO`, `IN PROGRESS`, `DONE (unverified)`, `DONE (verified)`.
@@ -51,6 +51,13 @@ Single source of truth for where the project stands. Rules for updating it are i
 | P3 | Parent portal step 3: report card HTML + PDF for linked parents | DONE (verified) | Owner opened/downloaded the PDF from the portal; label size fixed on their feedback. 20 portal tests; 376 passed |
 
 ## Task log (newest first)
+
+### T18 deployment spec v2 — Neon + Render Free, no monthly bill (2026-11-26, docs only)
+- Owner rejected the paid plan: **Neon Free for PostgreSQL + Render Free web service**, no Render Postgres (its free tier is deleted after 30 days)
+- Spec rewritten as v2: Render Free Docker web service (WeasyPrint needs pango), Neon pooled `DATABASE_URL` with `DISABLE_SERVER_SIDE_CURSORS=True` and `CONN_MAX_AGE=0`, R2 for media, **GitHub Actions scheduled workflow for nightly backups** (Render cron jobs are not free), migrations run at container start (`preDeployCommand` is paid)
+- Free-tier limits recorded honestly: 15-minute idle spin-down with ~1 minute cold start, 750 instance hours/month, Neon 100 CU-hours + 1 GB per project, ephemeral disk, possible throttling of outbound-heavy free services
+- Costs that remain: Termii SMS per code (~₦4–7) — can stay on `console` and use the T7d temporary-password flow at ₦0; email needs either a bought domain (Resend) or a single-sender provider (Brevo Free) until then
+- Docs only; no code touched; no migrations; suite not re-run (last run 604 passed)
 
 ### T18 deployment spec written — awaiting owner approval (2026-11-26, docs only)
 - Owner confirmed the agreed order (T18 hosting → T20 → T21 → final UI pass) and approved all five deployment choices: **Termii** SMS, **Resend** email, **Cloudflare R2** file storage, **R2** for backups, **Render URL first** (custom domain later)
