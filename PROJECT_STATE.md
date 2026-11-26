@@ -4,7 +4,7 @@ Single source of truth for where the project stands. Rules for updating it are i
 
 **Last updated:** 2026-11-26 (brand name chosen: Skulmark; next T18 deploy)
 **Current phase:** Modules 1-4 hard complete. Agreed order 2026-11-12: T17 (verified) → T18 deploy → T20 profile photos → T21 public school pages → final UI pass; Analytics stays optional (owner decides later).
-**Current task:** Pre-T18 verification pass: T13 DONE (verified, receipt design deferred to UI pass), T14c DONE (verified, accepted as-is). Still to confirm: T10 attendance (owner believes they checked it before), T19b nav shell.
+**Current task:** T18 deployment spec written (`specs/T18_DEPLOY_SPEC.md`) and **awaiting owner approval**. Pre-T18: still to confirm T10 attendance and T19b nav shell.
 **Next task (exact steps):** 1) Owner confirms T10 + T19b (or spot-checks them). 2) T18 production deployment on Render — spec: Render project + Postgres, build/run commands, prod settings from env, Gunicorn/WhiteNoise, HTTPS, real SMS provider, nightly backup schedule; owner approval; build. Then T20 profile photos, T21 public school pages, final UI pass (incl. receipt + dashboard + nav matching to the owner's latest design upload).
 
 ## Task boardStatuses: `TODO`, `IN PROGRESS`, `DONE (unverified)`, `DONE (verified)`.
@@ -51,6 +51,13 @@ Single source of truth for where the project stands. Rules for updating it are i
 | P3 | Parent portal step 3: report card HTML + PDF for linked parents | DONE (verified) | Owner opened/downloaded the PDF from the portal; label size fixed on their feedback. 20 portal tests; 376 passed |
 
 ## Task log (newest first)
+
+### T18 deployment spec written — awaiting owner approval (2026-11-26, docs only)
+- Owner confirmed the agreed order (T18 hosting → T20 → T21 → final UI pass) and approved all five deployment choices: **Termii** SMS, **Resend** email, **Cloudflare R2** file storage, **R2** for backups, **Render URL first** (custom domain later)
+- Wrote `specs/T18_DEPLOY_SPEC.md`: settings changes (WhiteNoise, `STATIC_ROOT`, `DATABASE_URL`, R2 storage, axes proxy settings), Termii sender behind an `SMS_BACKEND` switch, `db_backup --upload` with remote rotation, Dockerfile + `render.yaml` + `DEPLOY.md`, env-var table, tests, acceptance checklist, costs and risks
+- Two decisions still open in the spec: (a) keep pytest inside the single root `requirements.txt` (recommended) or split files; (b) delete the stale `requirements/` folder (recommended) or keep it
+- Honest constraints recorded: Render free Postgres is deleted after 30 days (paid ~$6/mo), free web service sleeps (Starter ~$7/mo), WeasyPrint needs pango so the service runs from a Dockerfile, Resend needs the domain verified, Termii sender ID needs approval, and the dev demo data must not go live
+- Docs only, no code touched; no migrations; suite not re-run (last run 604 passed)
 
 ### Brand name: Skulmark chosen and applied (2026-11-26, 604 passed)
 - Owner asked for a product name. I checked 20+ candidates against the `.com` registry (RDAP) and the web. "Eduvello" was rejected: it is one letter from **Eduvella**, a live Nigerian K-12 school SaaS (eduvella.com), and `eduvello.com` is already registered (2026-07-19, parked at a Hungarian host); Edvello, EdVela, Evella and Eduvello Publishing also exist
