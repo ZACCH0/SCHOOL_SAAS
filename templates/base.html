@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}School Platform{% endblock %}</title>
+  <title>{% block title %}Skulmark{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/output.css' %}">
 </head>
 <body class="min-h-screen bg-page text-ink print:bg-white">
@@ -16,7 +16,7 @@
     <aside id="app-drawer" aria-hidden="true"
            class="invisible fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] -translate-x-full flex-col border-r border-line bg-white px-3 py-4 transition-transform duration-200 md:hidden print:hidden">
       <div class="flex items-center justify-between px-2">
-        <span class="text-lg font-semibold text-brand-700">School Platform</span>
+        <span class="text-lg font-semibold text-brand-700">Skulmark</span>
         <button type="button" data-nav-close aria-label="Close menu"
                 class="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
@@ -54,7 +54,7 @@
                 class="inline-flex h-11 items-center rounded-lg border border-white/60 px-3 text-sm font-semibold text-white">
           Menu
         </button>
-        <a href="/" class="truncate text-base font-semibold">School Platform</a>
+        <a href="/" class="truncate text-base font-semibold">Skulmark</a>
         <a href="{% url 'notifications:list' %}" title="Notifications"
            class="relative inline-flex h-11 w-9 items-center justify-center">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="h-5 w-5"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" /></svg>
@@ -67,7 +67,7 @@
 
     {# ----- Sidebar (desktop, per the dashboard canvas): brand + links at the top, account at the bottom ----- #}
     <aside class="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-white px-3 py-4 md:flex print:hidden">
-      <a href="/" class="px-2 text-lg font-semibold text-brand-700">School Platform</a>
+      <a href="/" class="px-2 text-lg font-semibold text-brand-700">Skulmark</a>
       <nav aria-label="Main" class="mt-4 flex-1 overflow-y-auto">
         {% include "partials/nav_items.html" %}
       </nav>
@@ -146,7 +146,7 @@
   {% else %}
     <header class="border-b border-line bg-white">
       <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-        <a href="/" class="text-lg font-semibold text-brand-700">School Platform</a>
+        <a href="/" class="text-lg font-semibold text-brand-700">Skulmark</a>
         <div class="flex items-center gap-4 text-sm text-slate-600">
           {% if user.is_authenticated %}
             <form method="post" action="{% url 'accounts:logout' %}">

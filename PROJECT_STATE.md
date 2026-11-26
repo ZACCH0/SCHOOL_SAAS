@@ -2,7 +2,7 @@
 
 Single source of truth for where the project stands. Rules for updating it are in `AGENTS.md` section 9.
 
-**Last updated:** 2026-11-24 (requirements checklist brought in line with the verified board; next T18 deploy)
+**Last updated:** 2026-11-26 (brand name chosen: Skulmark; next T18 deploy)
 **Current phase:** Modules 1-4 hard complete. Agreed order 2026-11-12: T17 (verified) → T18 deploy → T20 profile photos → T21 public school pages → final UI pass; Analytics stays optional (owner decides later).
 **Current task:** Pre-T18 verification pass: T13 DONE (verified, receipt design deferred to UI pass), T14c DONE (verified, accepted as-is). Still to confirm: T10 attendance (owner believes they checked it before), T19b nav shell.
 **Next task (exact steps):** 1) Owner confirms T10 + T19b (or spot-checks them). 2) T18 production deployment on Render — spec: Render project + Postgres, build/run commands, prod settings from env, Gunicorn/WhiteNoise, HTTPS, real SMS provider, nightly backup schedule; owner approval; build. Then T20 profile photos, T21 public school pages, final UI pass (incl. receipt + dashboard + nav matching to the owner's latest design upload).
@@ -51,6 +51,14 @@ Single source of truth for where the project stands. Rules for updating it are i
 | P3 | Parent portal step 3: report card HTML + PDF for linked parents | DONE (verified) | Owner opened/downloaded the PDF from the portal; label size fixed on their feedback. 20 portal tests; 376 passed |
 
 ## Task log (newest first)
+
+### Brand name: Skulmark chosen and applied (2026-11-26, 604 passed)
+- Owner asked for a product name. I checked 20+ candidates against the `.com` registry (RDAP) and the web. "Eduvello" was rejected: it is one letter from **Eduvella**, a live Nigerian K-12 school SaaS (eduvella.com), and `eduvello.com` is already registered (2026-07-19, parked at a Hungarian host); Edvello, EdVela, Evella and Eduvello Publishing also exist
+- Five names were free and conflict-free: **Skulmark**, Skulary, Skulville, Pupilledger, Skulroom. Owner chose **Skulmark** ("school + marks", the results parents care about)
+- Applied: replaced the placeholder "School Platform" with **Skulmark** in all 5 places in `templates/base.html` (title default, drawer brand, phone top bar, desktop sidebar, non-member/login header). No other file in the repo contained the placeholder
+- Domain status at check time: `skulmark.com` and `skulmark.app` unregistered (owner must buy them today). `.ng` / `.com.ng` UNVERIFIED — the Nigerian registry lookup service was down; check at a registrar. Trademark clearance not done (needs the Nigerian Trademarks Registry, not the web)
+- CSS rebuilt; `pytest -q` **604 passed**; no models, no migrations
+- Commit: `chore: brand name Skulmark replaces School Platform placeholder`
 
 ### Docs: requirements checklist aligned with the verified board (2026-11-24, docs only)
 - `REQUIREMENTS.md` section 2 (Roles) and section 3 (Foundation) were still unticked although the code and tests have existed for weeks. Checked the code before ticking: `apps/schools/models.py` (`School`, `Membership.Role` = owner/admin/teacher/bursar/parent/student), `apps/academics/models.py` (`AcademicSession`, `AcademicPeriod`), `apps/schools/permissions.py` (`role_required`, `require_role`, `RoleRequiredMixin`), `apps/schools/service_helpers.py` (`ensure_owned`), `apps/schools/lookups.py` (`get_for_school_or_404`)
@@ -637,6 +645,7 @@ Owner approved the design: slot per class (optional section override), subject=N
 - Ovidi's theme colour is orange, so teal keeps us visually distinct. Schola, Termwise, SchoolBase are references only.
 
 ## Decisions
+- Brand name: **Skulmark** (owner chose 2026-11-26 after a domain and market check; "school + marks"). Rejected "Eduvello" because of its closeness to the live Nigerian competitor Eduvella
 - UI will be built by the owner with OpenCode from the design canvas, following `AGENTS.md` section 12; the backend (models, logic, security, tests) stays with the main agent
 - Login plan (T7e): password for daily login with phone or email; codes only for activation and reset; each user chooses email or SMS; SMS costs about N6 to N7 each, so limits per number and credits per school
 - Student logins are not in the first version; parents see their children's data
@@ -659,7 +668,8 @@ Owner approved the design: slot per class (optional section override), subject=N
 - Platform super admin has no dedicated permission helper or screens; uses Django admin
 - `bulk_create()` and `.update()` skip `AcademicPeriod.clean()`; use normal saves or forms
 - Student logins are not built (no student portal); `Membership.Role.STUDENT` exists but is unused by any page
-- Brand name is a placeholder ("School Platform")
+- Brand name is **Skulmark** (chosen 2026-11-26); still hard-coded as literal text in 5 places in `templates/base.html` — move it to a settings value / context processor when the public school pages (T21) need it
+- Domains `skulmark.com` and `skulmark.app` were free when checked (2026-11-26) but not yet purchased; `.ng` / `.com.ng` unverified
 - Seed data for testing is planned (CSV files and a management command)
 
 ## Current project structure
