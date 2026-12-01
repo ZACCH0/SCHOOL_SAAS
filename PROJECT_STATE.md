@@ -2,10 +2,10 @@
 
 Single source of truth for where the project stands. Rules for updating it are in `AGENTS.md` section 9.
 
-**Last updated:** 2026-11-26 (brand name chosen: Skulmark; next T18 deploy)
+**Last updated:** 2026-12-01 (T18 deployment build committed `8adf5ce`; 633 passed; waiting on provider accounts + first deploy)
 **Current phase:** Modules 1-4 hard complete. Agreed order 2026-11-12: T17 (verified) → T18 deploy → T20 profile photos → T21 public school pages → final UI pass; Analytics stays optional (owner decides later).
-**Current task:** T18 deployment spec v2 written (`specs/T18_DEPLOY_SPEC.md`) — **Render Free + Neon Free + R2 + GitHub Actions backups**, awaiting owner approval. Pre-T18: still to confirm T10 attendance and T19b nav shell.
-**Next task (exact steps):** 1) Owner confirms T10 + T19b (or spot-checks them). 2) T18 production deployment on Render — spec: Render project + Postgres, build/run commands, prod settings from env, Gunicorn/WhiteNoise, HTTPS, real SMS provider, nightly backup schedule; owner approval; build. Then T20 profile photos, T21 public school pages, final UI pass (incl. receipt + dashboard + nav matching to the owner's latest design upload).
+**Current task:** T18 production deployment — **code side DONE and committed**: Render Free Docker + Neon Free + Backblaze B2 + Brevo HTTPS email + Termii SMS + GitHub Actions nightly backups. Local production smoke test passed (`check`, `check --deploy` only W005/W021, `collectstatic`, `migrate`, `makemigrations --check`). Remaining work is the owner's: create Neon / B2 / Render / Brevo accounts, set env vars, first deploy, first database setup.
+**Next task (exact steps):** 1) Owner creates Neon project + B2 bucket/key + Render account (DEPLOY.md sections 1-3). 2) Owner pushes `main` so Render builds. 3) Run `migrate` + `createsuperuser` from the PC against Neon's DIRECT URL, then create the real School + OWNER membership + session/period in `/admin/` (DEPLOY.md section 4). 4) Owner verifies the DEPLOY.md section 8 checklist, then Brevo sender + `EMAIL_PROVIDER=brevo`, GitHub backup secrets, and raise HSTS. Then T20 profile photos, T21 public school pages, final UI pass.
 
 ## Task boardStatuses: `TODO`, `IN PROGRESS`, `DONE (unverified)`, `DONE (verified)`.
 
@@ -33,7 +33,7 @@ Single source of truth for where the project stands. Rules for updating it are i
 | T15 | Documents, analytics, audit log — T15a audit log DONE (verified by owner), T15b documents DONE (verified by owner 2026-11-04) | IN PROGRESS (analytics optional/later) | 10 audit + 21 documents tests; 517 passed |
 | T16 | Security hardening (login attempt limiting, backups, file security, production settings) | DONE (verified) | db_backup + rotation + DEBUG guard, 7 tests, commit `12d30b3`; identifier-lockout regression test; H1-H5 already covered axes/audit/file security/prod settings. Verified 2026-11-12: real dump under `backups/` + GitHub Actions run #20 green |
 | T17 | REST API (only where useful) | DONE (verified by owner 2026-11-16) | Read-only API v1: `apps/api` (token login + me/children/announcements/timetable/child-results), 37 tests, suite 604, commit `005a715` |
-| T18 | Production deployment (Render) and school pilot | TODO | CI workflow ready for `tests` on push |
+| T18 | Production deployment (Render) and school pilot | IN PROGRESS | Code side built + committed `8adf5ce` (633 passed). Local prod smoke test green. Waiting: provider accounts, first deploy, first DB setup, owner checklist |
 | T7e | Login by phone or email with password; one-time codes (email free, SMS paid) only for activation and password reset; per-school SMS credit and rate limits | DONE (owner verified 2026-11-10) | Commit `3da4f47`; 66 accounts tests; 559 suite |
 | H1 | Production settings file and clean `check --deploy` | DONE (verified) | 78 passed; check --deploy has no errors, only W005/W021 (HSTS subdomains and preload) left on purpose until deployment |
 | H2 | Login attempt limiting (django-axes, 5 failures per username+IP, 15 minute lock) | DONE (verified) | 82 passed; T16 added the email/phone identifier lockout regression test |
@@ -51,6 +51,18 @@ Single source of truth for where the project stands. Rules for updating it are i
 | P3 | Parent portal step 3: report card HTML + PDF for linked parents | DONE (verified) | Owner opened/downloaded the PDF from the portal; label size fixed on their feedback. 20 portal tests; 376 passed |
 
 ## Task log (newest first)
+
+### T18 deployment build committed — provider accounts and first deploy remain (2026-12-01, 633 passed)
+- Found the T18 code work uncommitted in the tree (spec v3: B2 replaced R2, Brevo replaced Resend). Reviewed every file, then verified it end to end before committing
+- Production settings: `STATIC_ROOT` + WhiteNoise `CompressedStaticFilesStorage`; `DATABASE_URL` (Neon pooled) with `DISABLE_SERVER_SIDE_CURSORS=True` and `CONN_MAX_AGE=0`; B2 media storage via `django-storages[s3]` (private ACL, signed URLs, checksums only when required); Brevo HTTPS email backend (`apps/core/email_backends.py`) because Render Free blocks outbound SMTP; `AXES_IPWARE_PROXY_COUNT=1` behind Render's proxy; `ADMINS` from `ADMIN_EMAILS`; HSTS 3600 to start
+- SMS: `SMS_BACKEND=console|termii` in `apps/accounts/channels.py`; Termii uses stdlib `urllib` (no new HTTP package), raises `SmsDeliveryError`, and never logs the code at INFO in production. Activation view now shows a friendly "ask the office for a temporary password" message on delivery failure
+- Backups: `db_backup --upload --keep 7` writes to B2 `backups/`, removes the local copy only after a successful upload; `.github/workflows/backup.yml` runs daily 01:00 UTC (02:00 Lagos) + manual dispatch
+- **Bug found and fixed this session:** `TERMII_API_KEY` and `TERMII_SENDER_ID` were read by `channels.py` but never defined in settings, so `SMS_BACKEND=termii` would have crashed with `AttributeError` on the first real SMS. Added both to `base.py` (default empty) and a fail-fast `ImproperlyConfigured` in `production.py` when `termii` is selected without them — 3 new tests (production picks up the env values; production refuses missing credentials; dev defaults are empty)
+- Local production smoke test (run from the PC, `DJANGO_SETTINGS_MODULE=config.settings.production`): `check` clean; `check --deploy` only W005/W021 (HSTS subdomains/preload, deliberate until a domain exists); `collectstatic` 301 post-processed; `migrate` no migrations to apply; `makemigrations --check` no changes
+- Suite **633 passed** (was 630 + 3 new). No model changes, no migrations
+- Files: `config/settings/{base,production}.py`, `apps/accounts/{channels,views,test_sms}.py`, `apps/core/{email_backends,test_email_backend,test_backup_upload,test_deployment_settings}.py`, `apps/core/management/commands/db_backup.py`, `Dockerfile`, `.dockerignore`, `render.yaml`, `.github/workflows/{tests,backup}.yml`, `DEPLOY.md`, `.env.example`, `requirements.txt` (gunicorn, whitenoise, dj-database-url, django-storages, boto3), `specs/T18_DEPLOY_SPEC.md`
+- Commit: `8adf5ce feat: T18 deployment - Render Docker, Neon, B2 storage, Brevo email, Termii SMS`
+- Still open: the stale `requirements/` folder (base.txt/dev.txt, missing DRF/whitenoise/etc.) is a trap — recommended deletion, awaiting owner approval; provider accounts; first deploy; DEPLOY.md section 8 checklist
 
 ### T18 deployment spec v2 — Neon + Render Free, no monthly bill (2026-11-26, docs only)
 - Owner rejected the paid plan: **Neon Free for PostgreSQL + Render Free web service**, no Render Postgres (its free tier is deleted after 30 days)

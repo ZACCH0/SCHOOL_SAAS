@@ -49,7 +49,7 @@ Types: **REQ** = product requirement, **TECH** = implementation rule, **FUTURE**
 13. [ ] Analytics (student, academic, finance, attendance)
 14. [x] Audit log — read-only page built 2026-11-04, owner-verified in browser (DONE, verified): owner/admin only, newest first, search + date range, paginated 25/page, tenant isolated; the recording itself existed since H3
 15. [x] REST API (only where it adds value) — built 2026-11-12, owner VERIFIED 2026-11-16: read-only API v1 at `/api/v1/` (token login for future phone apps; me/children/child-results/announcements/timetable), role + tenant re-checked per endpoint, no writes, 37 tests, suite 604
-16. [ ] Production deployment (Render), backups, HTTPS — BACKUPS built AND VERIFIED 2026-11-12: `db_backup` management command (dumpdata JSON + rotation, refuses under DEBUG unless forced) — real dump under `backups/`, GitHub Actions run green; scheduled nightly runs + Render deploy + real HTTPS cert are T18
+16. [ ] Production deployment (Render), backups, HTTPS — BACKUPS built AND VERIFIED 2026-11-12: `db_backup` management command (dumpdata JSON + rotation, refuses under DEBUG unless forced) — real dump under `backups/`, GitHub Actions run green. T18 DEPLOYMENT CODE BUILT 2026-12-01 (commit `8adf5ce`, 633 passed, local prod smoke test green): Dockerfile + `render.yaml` for Render Free, Neon pooled `DATABASE_URL`, WhiteNoise static files, B2 media + nightly GitHub Actions backups with `--upload` rotation, Brevo HTTPS email, Termii SMS behind `SMS_BACKEND` with fail-fast credentials, `DEPLOY.md` runbook. NOT LIVE YET: provider accounts, first deploy, real HTTPS cert and the DEPLOY.md section 8 checklist are the owner's next steps
 
 ## 5. Technical rules
 
