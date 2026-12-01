@@ -61,5 +61,14 @@ jobs:
           python manage.py check
           python manage.py makemigrations --check --dry-run
 
+      - name: Run production deployment checks
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.production
+          ALLOWED_HOSTS: skulmark.onrender.com
+          CSRF_TRUSTED_ORIGINS: https://skulmark.onrender.com
+          DATABASE_URL: postgresql://school_saas:school_saas@127.0.0.1:5432/school_saas
+          SECRET_KEY: ci-only-not-a-real-secret
+        run: python manage.py check --deploy
+
       - name: Run tests
         run: pytest -q

@@ -1,0 +1,59 @@
+# Render Blueprint for the Skulmark pilot.
+# The owner can create the service by hand instead; this file keeps the
+# configuration in the repo so it can be rebuilt exactly.
+services:
+  - type: web
+    name: skulmark
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeployTrigger: commit
+    dockerfilePath: ./Dockerfile
+    # Render Free has no pre-deploy command, so migrations run at boot.
+    # One instance only, so there is no migration race.
+    dockerCommand: >-
+      python manage.py collectstatic --noinput &&
+      python manage.py migrate --noinput &&
+      gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 2 --timeout 60
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.production
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: EMAIL_PROVIDER
+        value: console
+      - key: BREVO_API_KEY
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: SMS_BACKEND
+        value: console
+      - key: TERMII_API_KEY
+        sync: false
+      - key: TERMII_SENDER_ID
+        sync: false
+      - key: AWS_STORAGE_BUCKET_NAME
+        value: skulmark-medias
+      - key: AWS_S3_ENDPOINT_URL
+        value: https://s3.us-east-005.backblazeb2.com
+      - key: AWS_S3_REGION_NAME
+        value: us-east-005
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: BACKUP_BUCKET
+        value: skulmark-medias
+      - key: LOG_LEVEL
+        value: INFO
+      - key: SECURE_HSTS_SECONDS
+        value: "3600"

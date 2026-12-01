@@ -15,6 +15,7 @@ from apps.audit.services import record
 from apps.schools.models import Membership
 from apps.schools.permissions import MANAGE_STRUCTURE_ROLES, role_required
 
+from .channels import SmsDeliveryError
 from .forms import IdentifierForm
 from .models import OneTimeCode, User
 from .services import issue_code, verify_code
@@ -179,9 +180,14 @@ def activate(request, uidb64):
 
     try:
         issue_code(request, user, purpose=OneTimeCode.Purpose.ACTIVATION)
-    except ValidationError:
-        # No contact channel to send a code to: the office should use
-        # the temporary-password reset (T7d) for this account instead.
+    except (ValidationError, SmsDeliveryError):
+        # No contact channel, or the SMS provider is down. Either way the
+        # office can use the temporary-password reset (T7d) instead.
+        messages.error(
+            request,
+            "We could not send a code to this account. Ask the school office "
+            "for a temporary password.",
+        )
         return redirect_to_login(request.get_full_path())
 
     _clear_code_session(request)

@@ -1,0 +1,17 @@
+.git
+.github
+.venv
+.vscode
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.env
+media
+backups
+staticfiles
+tailwindcss.exe
+ARCHIVE
+School Platform UI UX Design-png
+School Platform UI UX Design.html
+specs

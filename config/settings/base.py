@@ -44,6 +44,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # T18: serve collected static files in production without a web server.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -77,12 +79,14 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
+# T18: defaults keep build-time commands (collectstatic, check) working on the
+# build server, where no database is reachable. Real values come from env.
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": config("DB_NAME"),
-        "USER": config("DB_USER"),
-        "PASSWORD": config("DB_PASSWORD"),
+        "NAME": config("DB_NAME", default="school_saas"),
+        "USER": config("DB_USER", default="school_saas"),
+        "PASSWORD": config("DB_PASSWORD", default=""),
         "HOST": config("DB_HOST", default="localhost"),
         "PORT": config("DB_PORT", default="5432"),
     }
@@ -102,10 +106,33 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+# collectstatic writes here; WhiteNoise serves it in production.
+STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Local files by default; production.py swaps `default` to Backblaze B2
+# (S3-compatible) when the AWS_* variables are present.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+    },
+}
+
+# T18: `console` in dev/test (no cost), `termii` in production.
+SMS_BACKEND = config("SMS_BACKEND", default="console")
+# Only used when SMS_BACKEND == "termii"; empty in dev/test.
+TERMII_API_KEY = config("TERMII_API_KEY", default="")
+TERMII_SENDER_ID = config("TERMII_SENDER_ID", default="")
+# T18: `console` in dev/test; `brevo` (HTTPS API) in production because Render
+# Free blocks outbound SMTP. `smtp` remains for hosts that allow it.
+EMAIL_PROVIDER = config("EMAIL_PROVIDER", default="console")
+EMAIL_TIMEOUT = config("EMAIL_TIMEOUT", default=15, cast=int)
 # Where `db_backup` writes its dumps (None = ./backups next to manage.py).
 BACKUP_DIR = config("BACKUP_DIR", default=None)
+# Bucket used by `db_backup --upload` (empty = local backups only).
+BACKUP_BUCKET = config("BACKUP_BUCKET", default="")
 AUTH_USER_MODEL = "accounts.User"
 AUTHENTICATION_BACKENDS = [
     "axes.backends.AxesStandaloneBackend",  # must come first

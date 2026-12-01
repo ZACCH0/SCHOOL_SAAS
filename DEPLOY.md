@@ -1,0 +1,284 @@
+# Skulmark deployment runbook (T18)
+
+Target: **Render Free web service + Neon Free PostgreSQL + Backblaze B2 +
+GitHub Actions backups**. No monthly bill and **no card on file** at any
+provider. The only optional cost is Termii SMS.
+
+```
+Browser ──HTTPS──> Render Free (Docker, Frankfurt)
+                       │
+                       ├── Neon Free PostgreSQL (Frankfurt, pooled)
+                       ├── Backblaze B2 (private bucket, signed URLs)
+                       ├── Brevo HTTPS API (email)
+                       └── Termii HTTPS API (SMS, optional)
+GitHub Actions (02:00 Lagos) ──> Neon direct URL ──> B2 backups/
+```
+
+## 0. Why these providers
+
+| Need | Provider | Free allowance | Card? |
+|---|---|---|---|
+| Web server | Render Free (Docker) | 750 instance hours/month, 512 MB | No |
+| Database | Neon Free | 100 CU-hours + 1 GB per project | No |
+| Files | Backblaze B2 | 10 GB, private buckets | No |
+| Backups | GitHub Actions + B2 | 2,000 min/month (private repo) | No |
+| Email | Brevo HTTPS API | 300/day, one verified sender | No |
+| SMS | Termii | Pay per message (~₦4–7) | Optional |
+
+**Cloudflare R2 is deliberately not used**: it requires a card on file and has
+no hard spending cap. B2 gives 10 GB with no card.
+
+### Known limits (not guesses)
+
+- Render Free sleeps after **15 idle minutes**; the first request takes about
+  **1 minute** to wake. After that it is fast.
+- Render Free has **no shell, no cron jobs, no persistent disk**. That is why
+  migrations/superuser run from your PC, files live in B2, and backups run on
+  GitHub Actions.
+- Render Free **blocks outbound SMTP** (ports 25/465/587). Email uses Brevo's
+  HTTPS API instead.
+- Neon scales to zero after 5 idle minutes (a short delay on the first query)
+  and **suspends compute** if the monthly 100 CU-hours are used. It does not
+  delete data and cannot bill you.
+- Do **not** add a keep-alive pinger: it would burn Render's 750 hours and
+  Neon's 100 CU-hours (0.25 CU × 730 h ≈ 182 CU-hours → suspended).
+
+## 1. Neon (database)
+
+1. Sign up at <https://neon.com> (GitHub/Google, no card).
+2. Create project `skulmark`, region **AWS eu-central-1 (Frankfurt)**.
+3. **Connect** → copy two strings:
+   - **Pooled** (host contains `-pooler`) → Render `DATABASE_URL`.
+   - **Direct** (no `-pooler`) → migrations, `createsuperuser`, GitHub backup.
+4. Keep the password safe. If lost, reset the role password in Neon.
+
+## 2. Backblaze B2 (file storage)
+
+1. Sign up at <https://www.backblaze.com/sign-up/cloud-storage> (no card).
+2. **Buckets → Create a Bucket**:
+   - Name: `skulmark-medias`
+   - Files: **Private**
+   - Encryption: enabled
+   - Object Lock: disabled
+   - Region: EU Central (Amsterdam) if available; the pilot bucket is
+     `us-east-005`.
+3. Note the **Endpoint** and **Region** from the bucket page.
+4. **App Keys → Add a New Application Key**:
+   - Name: `skulmark-render`
+   - Access: `skulmark-medias`
+   - Type: **Read and Write**
+5. Copy the **keyID** and **applicationKey** once. They are secrets.
+
+Current pilot values (not secret): bucket `skulmark-medias`, endpoint
+`https://s3.us-east-005.backblazeb2.com`, region `us-east-005`.
+
+## 3. Render (web service)
+
+1. Sign up at <https://render.com> with GitHub (no card).
+2. **New → Web Service** → connect the `SCHOOL_SAAS` repo.
+3. Settings:
+
+| Field | Value |
+|---|---|
+| Name | `skulmark` (the URL becomes `https://skulmark.onrender.com`) |
+| Region | **Frankfurt** |
+| Branch | `main` |
+| Runtime | **Docker** |
+| Dockerfile path | `./Dockerfile` |
+| Plan | **Free** |
+| Auto-Deploy | **On commit** |
+
+> The service name must be globally unique. If `skulmark` is taken, use
+> another name and put that exact host in `ALLOWED_HOSTS` and
+> `CSRF_TRUSTED_ORIGINS`.
+
+4. Start command (Docker Command):
+
+```
+python manage.py collectstatic --noinput && python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 2 --timeout 60
+```
+
+5. Environment variables:
+
+| Key | Value | Secret |
+|---|---|---|
+| `DJANGO_SETTINGS_MODULE` | `config.settings.production` | no |
+| `SECRET_KEY` | click **Generate**; never change it later | yes |
+| `DEBUG` | `False` | no |
+| `ALLOWED_HOSTS` | `skulmark.onrender.com` | no |
+| `CSRF_TRUSTED_ORIGINS` | `https://skulmark.onrender.com` | no |
+| `DATABASE_URL` | Neon **pooled** URL | yes |
+| `EMAIL_PROVIDER` | `console` first, then `brevo` | no |
+| `BREVO_API_KEY` | Brevo API key | yes |
+| `DEFAULT_FROM_EMAIL` | `Skulmark <verified-sender@…>` | no |
+| `SMS_BACKEND` | `console` first, then `termii` | no |
+| `TERMII_API_KEY` | only when funded | yes |
+| `TERMII_SENDER_ID` | only when approved | no |
+| `AWS_STORAGE_BUCKET_NAME` | `skulmark-medias` | no |
+| `AWS_S3_ENDPOINT_URL` | `https://s3.us-east-005.backblazeb2.com` | no |
+| `AWS_S3_REGION_NAME` | `us-east-005` | no |
+| `AWS_ACCESS_KEY_ID` | B2 keyID | yes |
+| `AWS_SECRET_ACCESS_KEY` | B2 applicationKey | yes |
+| `BACKUP_BUCKET` | `skulmark-medias` | no |
+| `LOG_LEVEL` | `INFO` | no |
+| `SECURE_HSTS_SECONDS` | `3600` | no |
+| `ADMIN_EMAILS` | your email for 500 alerts | no |
+
+Do **not** set `PORT`; Render provides it.
+
+6. **Create Web Service** and watch the logs. The first build installs
+   Pango and the Python packages, then runs `collectstatic`, `migrate` and
+   Gunicorn.
+
+## 4. First database setup (no shell on Free)
+
+Run these from your PC against Neon's **direct** URL. Use PowerShell in the
+project folder with the venv active:
+
+```powershell
+$env:DJANGO_SETTINGS_MODULE = "config.settings.production"
+$env:SECRET_KEY = "the-same-value-as-render"
+$env:ALLOWED_HOSTS = "skulmark.onrender.com"
+$env:CSRF_TRUSTED_ORIGINS = "https://skulmark.onrender.com"
+$env:DATABASE_URL = "postgresql://...@ep-xxxx.aws.neon.tech/neondb?sslmode=require"  # DIRECT, no -pooler
+
+python manage.py migrate
+python manage.py createsuperuser
+```
+
+These `$env:` values last only for that terminal window.
+
+Then in the browser:
+
+1. Open `https://skulmark.onrender.com/admin/` and log in.
+2. Create the real **School**.
+3. Create a **Membership**: your user + school + role **OWNER**.
+4. Create the **AcademicSession** and **AcademicPeriod**, and mark the
+   current ones.
+5. Log in at the normal URL. The dashboard should open with real (empty)
+   data.
+
+**Never copy the dev database.** The 72 demo pupils and demo invoices must
+not go live.
+
+## 5. Brevo email (HTTPS, free)
+
+Render Free cannot use SMTP, so the app uses Brevo's HTTPS API.
+
+1. Sign up at <https://www.brevo.com> (no card).
+2. **Senders, Domains & Dedicated IPs → Senders → Add a sender**: verify a
+   single email address you own (no domain purchase needed).
+3. **SMTP & API → API Keys → Create a new API key**.
+4. In Render:
+   - `EMAIL_PROVIDER` = `brevo`
+   - `BREVO_API_KEY` = the key
+   - `DEFAULT_FROM_EMAIL` = the verified sender, e.g.
+     `Skulmark <you@example.com>`
+5. Redeploy. Test a password reset for an email user.
+
+If `EMAIL_PROVIDER=brevo` is set without `BREVO_API_KEY`, the app refuses to
+start (fail fast) instead of silently losing mail.
+
+## 6. Termii SMS (optional)
+
+1. Create a Termii account and fund it (the only real cost).
+2. Get the API key and an approved sender ID.
+3. In Render: `SMS_BACKEND=termii`, `TERMII_API_KEY`, `TERMII_SENDER_ID`.
+4. Redeploy and test a phone password reset.
+
+Without Termii, keep `SMS_BACKEND=console` and use the **T7d temporary
+password** flow for users with no email. The pilot can run at ₦0.
+
+## 7. Nightly backups (GitHub Actions)
+
+The workflow is `.github/workflows/backup.yml`; it runs daily at 01:00 UTC
+(02:00 Lagos) and can be started manually.
+
+1. GitHub repo → **Settings → Secrets and variables → Actions**.
+2. Add these repository secrets:
+   - `SECRET_KEY` (same as Render)
+   - `ALLOWED_HOSTS` (`skulmark.onrender.com`)
+   - `DATABASE_URL` (Neon **direct**, no `-pooler`)
+   - `AWS_S3_ENDPOINT_URL`, `AWS_S3_REGION_NAME`
+   - `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`
+   - `BACKUP_BUCKET` (`skulmark-medias`)
+3. **Actions → backup → Run workflow** once.
+4. Confirm a file appears in B2 under `backups/`.
+5. Old remote copies are rotated: the newest 7 are kept.
+
+### Restore drill (do this once)
+
+```powershell
+$env:DJANGO_SETTINGS_MODULE = "config.settings.production"
+$env:SECRET_KEY = "the-same-value-as-render"
+$env:ALLOWED_HOSTS = "skulmark.onrender.com"
+$env:DATABASE_URL = "postgresql://...@ep-xxxx.aws.neon.tech/neondb?sslmode=require"  # DIRECT
+
+# Download the newest backup from B2, then:
+python manage.py loaddata school-saas-backup-YYYYMMDD-HHMMSS.json
+```
+
+Never restore over the live database without a fresh backup first.
+
+## 8. Verification checklist
+
+- [ ] `https://skulmark.onrender.com` loads over HTTPS (first load after
+      idle may take ~1 minute).
+- [ ] Login works; 5 wrong passwords lock the account.
+- [ ] Password reset email arrives (Brevo sender verified).
+- [ ] If Termii is funded, the SMS code arrives on a real phone.
+- [ ] Upload a document → redeploy → the document still downloads (B2).
+- [ ] A report-card PDF downloads and looks correct (Pango in Docker).
+- [ ] The `backup` workflow is green and a file appears in B2 `backups/`.
+- [ ] Production DB contains only real data.
+- [ ] `python manage.py check --deploy` shows no errors (warnings about
+      HSTS subdomains/preload are expected until the domain exists).
+- [ ] When HTTPS is confirmed, set `SECURE_HSTS_SECONDS=31536000` and
+      redeploy.
+
+## 9. Local production smoke test
+
+Before pushing, run the same checks locally:
+
+```powershell
+$env:DJANGO_SETTINGS_MODULE = "config.settings.production"
+$env:SECRET_KEY = "local-smoke-only"
+$env:ALLOWED_HOSTS = "localhost,127.0.0.1"
+$env:DATABASE_URL = "postgresql://school_saas:...@localhost:5432/school_saas"
+
+python manage.py check
+python manage.py check --deploy
+python manage.py collectstatic --noinput
+python manage.py migrate --noinput
+```
+
+Then `pytest -q` must still pass. Docker build (optional):
+
+```powershell
+docker build -t skulmark .
+docker run --rm -p 10000:10000 --env-file .env skulmark
+```
+
+## 10. Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| Build fails: `No module named whitenoise` | `requirements.txt` was not pushed. Push the current file. |
+| `DisallowedHost` | `ALLOWED_HOSTS` does not contain the exact `onrender.com` host. |
+| `CSRF verification failed` | Add `https://<host>` to `CSRF_TRUSTED_ORIGINS`. |
+| 502 after a deploy | Check the logs; usually a missing env var (`SECRET_KEY`, `ALLOWED_HOSTS`) or a failed migration. |
+| Static files unstyled | `collectstatic` did not run; check the start command and `STATIC_ROOT`. |
+| Uploads fail with a checksum header error | The S3 client config already sends checksums only when required; confirm `AWS_S3_CLIENT_CONFIG` is not overridden. |
+| Email never arrives | `EMAIL_PROVIDER` is still `console`, or the Brevo sender is not verified. |
+| Login lockout behaves oddly | Confirm `AXES_IPWARE_PROXY_COUNT=1` (Render proxy). |
+| First request of the day is slow | Expected: Render Free cold start (~1 minute). |
+| Neon `too many connections` | Use the pooled URL on Render, keep `CONN_MAX_AGE=0`. |
+| `db_backup --upload` fails in Actions | Check the direct Neon URL and the B2 secrets; the local file is kept on failure. |
+
+## 11. Custom domain (later)
+
+1. Buy `skulmark.com` (or `.app`).
+2. Render → **Settings → Custom Domains** → add the domain; create the
+   DNS records Render shows.
+3. Update `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`.
+4. Raise `SECURE_HSTS_SECONDS` to `31536000` after HTTPS is confirmed.
