@@ -2,7 +2,7 @@
 
 Single source of truth for where the project stands. Rules for updating it are in `AGENTS.md` section 9.
 
-**Last updated:** 2026-12-01 (T18 deployment build committed `8adf5ce`; 633 passed; waiting on provider accounts + first deploy)
+**Last updated:** 2026-12-01 (T18 deployment build committed `8adf5ce` and pushed; 633 passed; waiting on provider accounts + first deploy)
 **Current phase:** Modules 1-4 hard complete. Agreed order 2026-11-12: T17 (verified) → T18 deploy → T20 profile photos → T21 public school pages → final UI pass; Analytics stays optional (owner decides later).
 **Current task:** T18 production deployment — **code side DONE and committed**: Render Free Docker + Neon Free + Backblaze B2 + Brevo HTTPS email + Termii SMS + GitHub Actions nightly backups. Local production smoke test passed (`check`, `check --deploy` only W005/W021, `collectstatic`, `migrate`, `makemigrations --check`). Remaining work is the owner's: create Neon / B2 / Render / Brevo accounts, set env vars, first deploy, first database setup.
 **Next task (exact steps):** 1) Owner creates Neon project + B2 bucket/key + Render account (DEPLOY.md sections 1-3). 2) Owner pushes `main` so Render builds. 3) Run `migrate` + `createsuperuser` from the PC against Neon's DIRECT URL, then create the real School + OWNER membership + session/period in `/admin/` (DEPLOY.md section 4). 4) Owner verifies the DEPLOY.md section 8 checklist, then Brevo sender + `EMAIL_PROVIDER=brevo`, GitHub backup secrets, and raise HSTS. Then T20 profile photos, T21 public school pages, final UI pass.
@@ -62,7 +62,8 @@ Single source of truth for where the project stands. Rules for updating it are i
 - Suite **633 passed** (was 630 + 3 new). No model changes, no migrations
 - Files: `config/settings/{base,production}.py`, `apps/accounts/{channels,views,test_sms}.py`, `apps/core/{email_backends,test_email_backend,test_backup_upload,test_deployment_settings}.py`, `apps/core/management/commands/db_backup.py`, `Dockerfile`, `.dockerignore`, `render.yaml`, `.github/workflows/{tests,backup}.yml`, `DEPLOY.md`, `.env.example`, `requirements.txt` (gunicorn, whitenoise, dj-database-url, django-storages, boto3), `specs/T18_DEPLOY_SPEC.md`
 - Commit: `8adf5ce feat: T18 deployment - Render Docker, Neon, B2 storage, Brevo email, Termii SMS`
-- Still open: the stale `requirements/` folder (base.txt/dev.txt, missing DRF/whitenoise/etc.) is a trap — recommended deletion, awaiting owner approval; provider accounts; first deploy; DEPLOY.md section 8 checklist
+- Owner approved two follow-ups the same day: the stale `requirements/` folder was deleted (commit `d3f40cc`; nothing referenced it — CI and the Dockerfile use the root `requirements.txt`), and `main` was pushed to GitHub (`origin/main` now at `d3f40cc`, 13 commits)
+- Still open: provider accounts (Neon, B2, Render, Brevo), first deploy, first DB setup from the PC, DEPLOY.md section 8 checklist
 
 ### T18 deployment spec v2 — Neon + Render Free, no monthly bill (2026-11-26, docs only)
 - Owner rejected the paid plan: **Neon Free for PostgreSQL + Render Free web service**, no Render Postgres (its free tier is deleted after 30 days)
