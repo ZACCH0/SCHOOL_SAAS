@@ -2,10 +2,10 @@
 
 Single source of truth for where the project stands. Rules for updating it are in `AGENTS.md` section 9.
 
-**Last updated:** 2026-12-01 (T18 deployment build committed `8adf5ce` and pushed; 633 passed; waiting on provider accounts + first deploy)
+**Last updated:** 2026-12-02 (T18 step-by-step: Neon verified and schema migrated — 53 migrations, 50 tables; next is Backblaze B2)
 **Current phase:** Modules 1-4 hard complete. Agreed order 2026-11-12: T17 (verified) → T18 deploy → T20 profile photos → T21 public school pages → final UI pass; Analytics stays optional (owner decides later).
-**Current task:** T18 production deployment — **code side DONE and committed**: Render Free Docker + Neon Free + Backblaze B2 + Brevo HTTPS email + Termii SMS + GitHub Actions nightly backups. Local production smoke test passed (`check`, `check --deploy` only W005/W021, `collectstatic`, `migrate`, `makemigrations --check`). Remaining work is the owner's: create Neon / B2 / Render / Brevo accounts, set env vars, first deploy, first database setup.
-**Next task (exact steps):** 1) Owner creates Neon project + B2 bucket/key + Render account (DEPLOY.md sections 1-3). 2) Owner pushes `main` so Render builds. 3) Run `migrate` + `createsuperuser` from the PC against Neon's DIRECT URL, then create the real School + OWNER membership + session/period in `/admin/` (DEPLOY.md section 4). 4) Owner verifies the DEPLOY.md section 8 checklist, then Brevo sender + `EMAIL_PROVIDER=brevo`, GitHub backup secrets, and raise HSTS. Then T20 profile photos, T21 public school pages, final UI pass.
+**Current task:** T18 production deployment — **owner is running it step by step**. Done so far: local code re-verified, Neon pooled + direct URLs correct, schema migrated to Neon from the PC (53 migrations, 50 tables, 0 unapplied). Not done: B2 bucket/key, Render service, first login, `/admin/` real data, Brevo, GitHub backups.
+**Next task (exact steps):** **Step 3 = Backblaze B2** (DEPLOY.md section 2): create private bucket `skulmark-medias` in region `us-east-005`, create app key `skulmark-render` (bucket-only, Read and Write), then add `AWS_STORAGE_BUCKET_NAME`, `AWS_S3_ENDPOINT_URL=https://s3.us-east-005.backblazeb2.com`, `AWS_S3_REGION_NAME=us-east-005`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` to `.env` and test write/read/delete. After that: step 4 Render web service + env vars (add `ADMIN_EMAILS` to `render.yaml` first), step 5 first deploy + login, step 6 real School + OWNER membership + session/period in `/admin/`, step 7 Brevo sender + `EMAIL_PROVIDER=brevo`, step 8 GitHub backup secrets + workflow run + restore drill, then the DEPLOY.md section 8 checklist.
 
 ## Task boardStatuses: `TODO`, `IN PROGRESS`, `DONE (unverified)`, `DONE (verified)`.
 
@@ -33,7 +33,7 @@ Single source of truth for where the project stands. Rules for updating it are i
 | T15 | Documents, analytics, audit log — T15a audit log DONE (verified by owner), T15b documents DONE (verified by owner 2026-11-04) | IN PROGRESS (analytics optional/later) | 10 audit + 21 documents tests; 517 passed |
 | T16 | Security hardening (login attempt limiting, backups, file security, production settings) | DONE (verified) | db_backup + rotation + DEBUG guard, 7 tests, commit `12d30b3`; identifier-lockout regression test; H1-H5 already covered axes/audit/file security/prod settings. Verified 2026-11-12: real dump under `backups/` + GitHub Actions run #20 green |
 | T17 | REST API (only where useful) | DONE (verified by owner 2026-11-16) | Read-only API v1: `apps/api` (token login + me/children/announcements/timetable/child-results), 37 tests, suite 604, commit `005a715` |
-| T18 | Production deployment (Render) and school pilot | IN PROGRESS | Code side built + committed `8adf5ce` (633 passed). Local prod smoke test green. Waiting: provider accounts, first deploy, first DB setup, owner checklist |
+| T18 | Production deployment (Render) and school pilot | IN PROGRESS | Code side built + committed `8adf5ce` (633 passed); local prod smoke test green. **2026-12-02:** Neon verified (pooled + direct both connect, PG 18.7) and schema migrated from PC — 53 migrations, 50 tables. Remaining: B2 key, Render service, first login, real School data, Brevo, backups |
 | T7e | Login by phone or email with password; one-time codes (email free, SMS paid) only for activation and password reset; per-school SMS credit and rate limits | DONE (owner verified 2026-11-10) | Commit `3da4f47`; 66 accounts tests; 559 suite |
 | H1 | Production settings file and clean `check --deploy` | DONE (verified) | 78 passed; check --deploy has no errors, only W005/W021 (HSTS subdomains and preload) left on purpose until deployment |
 | H2 | Login attempt limiting (django-axes, 5 failures per username+IP, 15 minute lock) | DONE (verified) | 82 passed; T16 added the email/phone identifier lockout regression test |
@@ -51,6 +51,17 @@ Single source of truth for where the project stands. Rules for updating it are i
 | P3 | Parent portal step 3: report card HTML + PDF for linked parents | DONE (verified) | Owner opened/downloaded the PDF from the portal; label size fixed on their feedback. 20 portal tests; 376 passed |
 
 ## Task log (newest first)
+
+### T18 step-by-step deploy: Neon verified, schema migrated — next is B2 (2026-12-03)
+- Owner asked to resume T18 slowly, one provider at a time. Re-verified the code side before touching anything: `manage.py check` clean under `config.settings.production`, `check --deploy` only W005/W021, `makemigrations --check` no changes, tree clean at `ee4007e` = `origin/main`, `.venv` Python 3.11.8, deploy deps pinned (gunicorn 23.0.0, whitenoise 6.11.0, dj-database-url 3.0.1, django-storages 1.14.6, boto3 1.40.76)
+- `https://skulmark.onrender.com` still returns Render's own 404 (both `/` and `/health/`), so no web service exists yet — expected, Render is step 4
+- **Step 1 Neon — done:** both strings now live in the local `.env` (gitignored, temporary): `DATABASE_URL` = pooled host (contains `-pooler`, for Render), `DATABASE_URL_DIRECT` = direct host (migrations + backups). Both connect with `sslmode=require`. Project `ep-quiet-king-bg0gsh5y` (eu-central-1), database `neondb`, role `neondb_owner`, PostgreSQL 18.7. First attempt had the pooled string in both variables; fixed by deleting `-pooler` from the host
+- **Step 2 Neon schema — done:** `manage.py migrate` run from the PC with `DATABASE_URL` temporarily pointed at the direct URL. 53 migrations applied, 0 unapplied, 50 tables created. Database was empty before (0 user tables), so this is a clean first migration; Render's boot migrate will now be a no-op and there is no migration race. No demo data was copied
+- Verification helpers were throwaway scripts in `%TEMP%\opencode` (masked host, `SELECT 1`, table list) — deliberately not added to the repo
+- **Next: step 3 Backblaze B2** — bucket `skulmark-medias` (private, encryption on, object lock off, region `us-east-005`), app key `skulmark-render` (bucket-only, Read and Write), then the five `AWS_*` lines in `.env` and a real write/read/delete test through the production storage config
+- Gap noted for step 4: `render.yaml` does not declare `ADMIN_EMAILS`, so deploying from the blueprint would leave 500-alert email empty. Add it with `sync: false` before creating the service
+- Files: `PROJECT_STATE.md` only. No code, no template, no migration, no new dependency; suite not re-run (last recorded 633 passed)
+- Housekeeping: `.env` now holds temporary deployment secrets (Neon pooled + direct URLs). It is gitignored and must stay local; never commit it and never paste the values into chat or screenshots
 
 ### T18 deployment build committed — provider accounts and first deploy remain (2026-12-01, 633 passed)
 - Found the T18 code work uncommitted in the tree (spec v3: B2 replaced R2, Brevo replaced Resend). Reviewed every file, then verified it end to end before committing
