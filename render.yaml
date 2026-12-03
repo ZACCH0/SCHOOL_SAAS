@@ -12,10 +12,10 @@ services:
     dockerfilePath: ./Dockerfile
     # Render Free has no pre-deploy command, so migrations run at boot.
     # One instance only, so there is no migration race.
-    dockerCommand: >-
-      python manage.py collectstatic --noinput &&
-      python manage.py migrate --noinput &&
-      gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 2 --timeout 60
+    # This field is executed WITHOUT a shell, so it must be a single command
+    # ("a && b && c" fails: the rest is passed to "a" as arguments). The
+    # sequence lives in start.sh.
+    dockerCommand: sh /app/start.sh
     envVars:
       - key: DJANGO_SETTINGS_MODULE
         value: config.settings.production

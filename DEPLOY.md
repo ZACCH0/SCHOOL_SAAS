@@ -92,11 +92,16 @@ Current pilot values (not secret): bucket `skulmark-medias`, endpoint
 > another name and put that exact host in `ALLOWED_HOSTS` and
 > `CSRF_TRUSTED_ORIGINS`.
 
-4. Start command (Docker Command):
+4. Docker Command — **one command, no `&&`**:
 
 ```
-python manage.py collectstatic --noinput && python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 2 --timeout 60
+sh /app/start.sh
 ```
+
+> Render does not run this field through a shell. `collectstatic && migrate &&
+> gunicorn` fails with `unrecognized arguments: && ...` because the rest of the
+> line is passed to `collectstatic` as arguments. The sequence lives in
+> `start.sh` (collectstatic → migrate → Gunicorn via `exec`).
 
 5. Environment variables:
 
@@ -259,6 +264,11 @@ docker build -t skulmark .
 docker run --rm -p 10000:10000 --env-file .env skulmark
 ```
 
+The container now runs `start.sh`, which migrates the database it is pointed
+at. With `.env` in hand that is the **real Neon** database — safe only because
+the schema is already applied, but never point this at a database you do not
+want touched.
+
 ## 10. Troubleshooting
 
 | Symptom | Cause / fix |
@@ -267,7 +277,10 @@ docker run --rm -p 10000:10000 --env-file .env skulmark
 | `DisallowedHost` | `ALLOWED_HOSTS` does not contain the exact `onrender.com` host. |
 | `CSRF verification failed` | Add `https://<host>` to `CSRF_TRUSTED_ORIGINS`. |
 | 502 after a deploy | Check the logs; usually a missing env var (`SECRET_KEY`, `ALLOWED_HOSTS`) or a failed migration. |
-| Static files unstyled | `collectstatic` did not run; check the start command and `STATIC_ROOT`. |
+| Static files unstyled | `collectstatic` did not run; check that the Docker Command is `sh /app/start.sh` and `STATIC_ROOT` is set. |
+| `collectstatic: error: unrecognized arguments: && python manage.py migrate ...` | The Docker Command was written as one shell line. Render does not use a shell there; set it to `sh /app/start.sh`. |
+| `dj_database_url.UnknownSchemeError: Scheme '://' is unknown` | `DATABASE_URL` has no scheme. It must start with `postgresql://` and be the Neon **pooled** string (host contains `-pooler`). |
+| `sh: /app/start.sh: not found` | The script was saved with CRLF line endings. `.gitattributes` forces LF; re-clone or run `git add --renormalize .`. |
 | Uploads fail with a checksum header error | The S3 client config already sends checksums only when required; confirm `AWS_S3_CLIENT_CONFIG` is not overridden. |
 | Email never arrives | `EMAIL_PROVIDER` is still `console`, or the Brevo sender is not verified. |
 | Login lockout behaves oddly | Confirm `AXES_IPWARE_PROXY_COUNT=1` (Render proxy). |

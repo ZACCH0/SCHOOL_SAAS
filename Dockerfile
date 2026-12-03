@@ -21,8 +21,9 @@ RUN pip install -r requirements.txt
 
 COPY . .
 
-# Render sends traffic to $PORT (default 10000). The start command in
-# render.yaml / the dashboard runs collectstatic + migrate before Gunicorn.
+# Render sends traffic to $PORT (default 10000). start.sh runs collectstatic
+# and migrate before Gunicorn; it must be called as ONE command because
+# Render's Docker Command field is not run through a shell (no "&&").
 EXPOSE 10000
 
 RUN addgroup --gid 10001 app \
@@ -31,4 +32,4 @@ RUN addgroup --gid 10001 app \
     && chown -R app:app /app
 USER app
 
-CMD gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-10000} --workers 2 --threads 2 --timeout 60
+CMD ["sh", "/app/start.sh"]
