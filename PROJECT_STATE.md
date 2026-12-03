@@ -5,7 +5,7 @@ Single source of truth for where the project stands. Rules for updating it are i
 **Last updated:** 2026-12-03 (T18 step 3: Backblaze B2 bucket and key verified end-to-end — write, signed download, read, delete, private bucket)
 **Current phase:** Modules 1-4 hard complete. Agreed order 2026-11-12: T17 (verified) → T18 deploy → T20 profile photos → T21 public school pages → final UI pass; Analytics stays optional (owner decides later).
 **Current task:** T18 production deployment — **owner is running it step by step**. Done so far: local code re-verified, Neon pooled + direct URLs correct, schema migrated to Neon from the PC (53 migrations, 50 tables, 0 unapplied), **B2 bucket `skulmark-medias` + app key `skulmark-render` verified with a real write/read/delete and a privacy check**. Not done: Render service, first login, `/admin/` real data, Brevo, GitHub backups.
-**Next task (exact steps):** **Step 4 = Render web service** (DEPLOY.md section 3): first add `ADMIN_EMAILS` (`sync: false`) to `render.yaml` — it is still missing, so a blueprint deploy would leave 500-alert mail empty; then sign up at render.com with GitHub, New → Web Service → repo `SCHOOL_SAAS`, name `skulmark`, region Frankfurt, branch `main`, Runtime Docker, plan Free, auto-deploy on commit; set the Docker command from DEPLOY.md section 3 step 4; add every env var from the table (Neon **pooled** `DATABASE_URL`, the five B2 values now proven locally, `BACKUP_BUCKET=skulmark-medias`, `EMAIL_PROVIDER=console`, `SMS_BACKEND=console`, generated `SECRET_KEY`, `ALLOWED_HOSTS`/`CSRF_TRUSTED_ORIGINS` = `skulmark.onrender.com`). After that: step 5 first deploy + login, step 6 real School + OWNER membership + session/period in `/admin/`, step 7 Brevo sender + `EMAIL_PROVIDER=brevo`, step 8 GitHub backup secrets + workflow run + restore drill, then the DEPLOY.md section 8 checklist.
+**Next task (exact steps):** **Step 4 = Render web service** (DEPLOY.md section 3): `ADMIN_EMAILS` is now declared in `render.yaml` (`sync: false`, commit `adacb07`), so the blueprint is complete; sign up at render.com with GitHub, New → Web Service → repo `SCHOOL_SAAS`, name `skulmark`, region Frankfurt, branch `main`, Runtime Docker, plan Free, auto-deploy on commit; set the Docker command from DEPLOY.md section 3 step 4; add every env var from the table (Neon **pooled** `DATABASE_URL`, the five B2 values now proven locally, `BACKUP_BUCKET=skulmark-medias`, `EMAIL_PROVIDER=console`, `SMS_BACKEND=console`, generated `SECRET_KEY`, `ALLOWED_HOSTS`/`CSRF_TRUSTED_ORIGINS` = `skulmark.onrender.com`, `ADMIN_EMAILS` = owner's email). After that: step 5 first deploy + login, step 6 real School + OWNER membership + session/period in `/admin/`, step 7 Brevo sender + `EMAIL_PROVIDER=brevo`, step 8 GitHub backup secrets + workflow run + restore drill, then the DEPLOY.md section 8 checklist.
 
 ## Task boardStatuses: `TODO`, `IN PROGRESS`, `DONE (unverified)`, `DONE (verified)`.
 
@@ -52,6 +52,14 @@ Single source of truth for where the project stands. Rules for updating it are i
 
 ## Task log (newest first)
 
+### Fix: `render.yaml` now declares `ADMIN_EMAILS` (2026-12-03, commit `adacb07`)
+- The gap noted on 2026-12-02 is closed before step 4, so a blueprint deploy cannot end up with 500-error alerts going to nobody (`production.py` builds `ADMINS` from `ADMIN_EMAILS`, and an empty value silently means no recipient)
+- Added `- key: ADMIN_EMAILS / sync: false` directly after `DEFAULT_FROM_EMAIL`, matching the `sync: false` pattern used for every other secret/owner-supplied value. `sync: false` means Render asks for the value in the dashboard and never stores it in the repo
+- Blueprint now declares 21 env vars; checked the list for duplicates (none) and confirmed `.env.example` already documents `ADMIN_EMAILS`, so no doc change needed there
+- No PyYAML in the venv and none added just to validate — the file was checked by reading it and by extracting every `- key:` line. Nothing in the test suite references `render.yaml` (grep), so no test covers it
+- Files: `render.yaml` only. No Python, no template, no migration, no dependency; suite not re-run (last recorded 633 passed)
+- Next: **step 4 Render** — create the web service and set the env vars, `ADMIN_EMAILS` included
+
 ### T18 step 3 — Backblaze B2 verified end-to-end (2026-12-03)
 - Owner had already created the bucket and key; the values just were not in `.env` yet. Checked first: `.env` had no `AWS_*` lines, no `~/.aws/credentials`, no B2 CLI config, no Windows env vars. A bare HTTP probe of the bucket endpoint is useless for this (B2 answers `403 AccessDenied "Unauthenticated requests are not allowed for this api"` for real and fake bucket names alike), so only a key can prove anything
 - All five lines are now in the local `.env`: bucket `skulmark-medias`, endpoint `https://s3.us-east-005.backblazeb2.com`, region `us-east-005`, keyID (25 chars) and applicationKey (31 chars) — the standard B2 lengths
@@ -59,7 +67,7 @@ Single source of truth for where the project stands. Rules for updating it are i
 - **Privacy check:** the same object with the query string stripped returns **HTTP 401**, the signed URL returns 200 → the bucket really is private, which is what documents and report cards require. Test object deleted afterwards, bucket left empty
 - Checksum concern from the T18 build is settled in practice: the `client_config` `request_checksum_calculation="when_required"` setting is accepted by B2, no `x-amz-checksum` rejection
 - Files: `.env` only (gitignored, never committed). No code, template, migration or dependency change; suite not re-run (last recorded 633 passed)
-- Next: **step 4 Render** — but `render.yaml` still has no `ADMIN_EMAILS`, so add it (`sync: false`) before creating the service
+- Next: **step 4 Render** — `render.yaml` was still missing `ADMIN_EMAILS`; fixed in commit `adacb07` (see the entry above)
 
 ### T18 step-by-step deploy: Neon verified, schema migrated — next is B2 (2026-12-03)
 - Owner asked to resume T18 slowly, one provider at a time. Re-verified the code side before touching anything: `manage.py check` clean under `config.settings.production`, `check --deploy` only W005/W021, `makemigrations --check` no changes, tree clean at `ee4007e` = `origin/main`, `.venv` Python 3.11.8, deploy deps pinned (gunicorn 23.0.0, whitenoise 6.11.0, dj-database-url 3.0.1, django-storages 1.14.6, boto3 1.40.76)
