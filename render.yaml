@@ -35,6 +35,8 @@ services:
         sync: false
       - key: DEFAULT_FROM_EMAIL
         sync: false
+      - key: ADMIN_EMAILS
+        sync: false
       - key: SMS_BACKEND
         value: console
       - key: TERMII_API_KEY
