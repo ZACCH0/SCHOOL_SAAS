@@ -218,15 +218,49 @@ The workflow is `.github/workflows/backup.yml`; it runs daily at 01:00 UTC
 
 ### Restore drill (do this once)
 
-```powershell
-$env:DJANGO_SETTINGS_MODULE = "config.settings.production"
-$env:SECRET_KEY = "the-same-value-as-render"
-$env:ALLOWED_HOSTS = "skulmark.onrender.com"
-$env:DATABASE_URL = "postgresql://...@ep-xxxx.aws.neon.tech/neondb?sslmode=require"  # DIRECT
+**Verified on 2026-12-04** with the real backup: 1,993 objects loaded in 8 s
+into a throwaway database, every count matched, and a new row inserted
+afterwards without a primary-key collision.
 
-# Download the newest backup from B2, then:
-python manage.py loaddata school-saas-backup-YYYYMMDD-HHMMSS.json
+Never restore over the live database. Restore into a **scratch database**,
+prove it is readable, then drop it.
+
+```powershell
+# 1. Download the newest file from B2 (bucket skulmark-medias, prefix backups/)
+#    to ./backups/.  Do not use the file for anything but the drill.
+
+# 2. Create an empty scratch database (psql, pgAdmin, or a Neon branch).
+createdb skulmark_restore_drill
+
+# 3. Build the schema, then load the dump into it.
+$env:DB_NAME = "skulmark_restore_drill"
+python manage.py migrate --noinput
+python manage.py loaddata "backups\school-saas-backup-YYYYMMDD-HHMMSS.json"
 ```
+
+Expect `Installed 1993 object(s) from 1 fixture(s)` for the Five Star data.
+Then check it is real data, not just rows:
+
+```powershell
+python manage.py shell -c "from apps.schools.models import School; from apps.students.models import Student; from apps.fees.models import Invoice, Payment; print(School.objects.count(), Student.objects.count(), Invoice.objects.count(), Payment.objects.count())"
+```
+
+Expected `1 74 74 4`. Then drop the scratch database (`dropdb
+skulmark_restore_drill`) and clear the variable:
+
+```powershell
+Remove-Item Env:\DB_NAME
+```
+
+Two facts worth knowing, both verified:
+
+- **`loaddata` resets the sequences for you.** Explicit primary keys in the
+  dump do not advance PostgreSQL's counters, but Django fixes this at the end
+  of `loaddata`, so the first real insert after a restore cannot collide. (The
+  one-off `COPY` seeding on 2026-12-04 did *not* do this and needed
+  `sqlsequencereset` by hand — a restore through `loaddata` does not.)
+- **A restore into a non-empty database fails** with duplicate-key errors,
+  which is exactly why the drill uses a scratch database.
 
 Never restore over the live database without a fresh backup first.
 
