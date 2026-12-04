@@ -2,10 +2,10 @@
 
 Single source of truth for where the project stands. Rules for updating it are in `AGENTS.md` section 9.
 
-**Last updated:** 2026-12-04 (T18: live + owner login confirmed; `/health/` added; backup upload to B2 and a full restore drill both verified)
+**Last updated:** 2026-12-04 (T18: `/health/` live and answering 200; deploy green; backup upload + restore drill verified)
 **Current phase:** Modules 1-4 hard complete. Agreed order 2026-11-12: T17 (verified) → T18 deploy → T20 profile photos → T21 public school pages → final UI pass; Analytics stays optional (owner decides later).
-**Current task:** T18 production deployment — **steps 4 and 5 done, and the backup chain is now proven.** Live check: `https://skulmark.onrender.com/` → 200 via gunicorn, HSTS on, CSS served by WhiteNoise (28 KB, palette compiled); owner logged in as `zacch_owner` and confirmed it works. New this session: a real **`/health/`** endpoint (DB-checked, 503 when Neon is down, no leak of the reason). **Backups verified end-to-end:** `db_backup --upload --keep 7` ran against the Neon direct URL and put `backups/school-saas-backup-20261204-222151.json` (540 KB, 1,996 objects) in B2; read back and parsed; then a full **restore drill** into a throwaway database (1,993 objects in 8 s, counts matched, sequences reset by `loaddata`, a real INSERT after restore got a fresh pk). Remaining: push + confirm `/health/` live, walk the live pages, Brevo email, GitHub backup secrets + one workflow run, DEPLOY.md section 8.
-**Next task (exact steps):** (1) push (2 commits) and confirm `https://skulmark.onrender.com/health/`; (2) walk the live pages as `zacch_owner` — report-card PDF, invoice print, a document upload/download through B2, and one date/time check; (3) Brevo: verify sender, set `EMAIL_PROVIDER=brevo` + `BREVO_API_KEY` + `DEFAULT_FROM_EMAIL` in Render, send one real password reset; (4) add the 8 GitHub repository secrets listed in `DEPLOY.md` §7, run the `backup` workflow once, confirm a second file lands in B2 `backups/`; (5) DEPLOY.md section 8 checklist. Optional, owner decides: `healthCheckPath: /health/` in `render.yaml`.
+**Current task:** T18 production deployment — **the code is live and observable.** `https://skulmark.onrender.com/health/` → **200 `{"status": "ok", "database": "ok"}`** (owner confirmed too). Deploy `b900c51..458c5c3`; build log showed the intended boot: collectstatic 159 files / 301 post-processed → migrate → gunicorn. Earlier this session: owner logged in as `zacch_owner`; `/health/` endpoint added (DB-checked); `db_backup --upload` put a real 540 KB / 1,996-object backup in B2 `backups/`; full restore drill into a scratch DB passed (1,993 objects in 8 s, counts matched, sequences reset by `loaddata`, post-restore INSERT got a fresh pk). Remaining: walk the live pages, Brevo email, GitHub backup secrets + one workflow run, DEPLOY.md section 8.
+**Next task (exact steps):** (1) walk the live pages as `zacch_owner` — report-card PDF, invoice print, one date/time check; **Documents deferred by owner on 2026-12-04 to a later session: the B2 upload/download path has still never been exercised through the live UI** (the earlier B2 proof was a scripted write/read/delete, not the Documents page); (2) Brevo: verify sender, set `EMAIL_PROVIDER=brevo` + `BREVO_API_KEY` + `DEFAULT_FROM_EMAIL` in Render, send one real password reset; (3) add the 8 GitHub repository secrets listed in `DEPLOY.md` §7, run the `backup` workflow once, confirm a second file lands in B2 `backups/`; (4) DEPLOY.md section 8 checklist. Optional, owner decides: `healthCheckPath: /health/` in `render.yaml`.
 
 ## Task boardStatuses: `TODO`, `IN PROGRESS`, `DONE (unverified)`, `DONE (verified)`.
 
@@ -51,6 +51,16 @@ Single source of truth for where the project stands. Rules for updating it are i
 | P3 | Parent portal step 3: report card HTML + PDF for linked parents | DONE (verified) | Owner opened/downloaded the PDF from the portal; label size fixed on their feedback. 20 portal tests; 376 passed |
 
 ## Task log (newest first)
+
+### T18: push, deploy green, `/health/` live at 200 (2026-12-04, 646 passed)
+- Reworded the three unpushed commits to plainer, human messages using `git commit-tree` (no editor, no interactive rebase). Verified the tree hash was **byte-identical** before and after (`6bc37ae` both sides), so only the wording changed, not a line of code. Safety ref `backup-before-reword` kept until the deploy was confirmed, then deleted
+- Pushed `b900c51..458c5c3` (3 commits). Render's auto-deploy did pick the commit up on its own, but **late** — `/health/` 404'd for two full polling windows (~10 minutes), which looks exactly like a failed or disabled deploy. **Lesson: a Render Free Docker build with the Pango `apt-get` step plus a queue can take well past 10 minutes; do not diagnose from a 404 alone, check Events/Logs.** The owner's build log settled it
+- Build log confirmed the `start.sh` sequence works in production: `159 static files copied to '/app/staticfiles', 301 post-processed` → `Running migrations:` → gunicorn. `==> No open ports detected, continuing to scan...` is **expected and harmless** for this image, because the port only opens after `migrate` finishes
+- Verified from the PC: `GET https://skulmark.onrender.com/health/` → **200 `{"status": "ok", "database": "ok"}`**. Owner confirmed the site works
+- Nothing to fix in code — the 404 was deploy timing, not the route (the route resolves under production settings: `reverse('core:health')` → `/health/`)
+- Files: `PROJECT_STATE.md` only. No code, no migration, no dependency. Suite stands at 646 passed
+- Next: walk the live pages, Brevo email, GitHub backup secrets + one workflow run, section 8 checklist
+
 
 ### T18 backup chain proven: real upload to B2 + full restore drill (2026-12-04, 646 passed)
 - Owner asked to work through the remaining deploy items. Backups were the riskiest, so they went first — and the code path had **never** actually run against Backblaze B2, only been unit-tested with mocks
