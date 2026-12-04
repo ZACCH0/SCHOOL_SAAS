@@ -137,6 +137,11 @@ Do **not** set `PORT`; Render provides it.
 
 ## 4. First database setup (no shell on Free)
 
+> **Already done for Five Star (2026-12-04).** Neon holds the school, the
+> memberships, the session/period and the pilot data, so there is nothing to
+> create here — log in as `zacch_owner` with your existing password. Do this
+> section only for a **new** school or after a full reset.
+
 Run these from your PC against Neon's **direct** URL. Use PowerShell in the
 project folder with the venv active:
 
@@ -268,6 +273,44 @@ The container now runs `start.sh`, which migrates the database it is pointed
 at. With `.env` in hand that is the **real Neon** database — safe only because
 the schema is already applied, but never point this at a database you do not
 want touched.
+
+## 9b. Seeding a school from the local database (optional)
+
+Only if you want live to start with data you already entered on the PC
+(done once for Five Star on 2026-12-04). Rules first:
+
+- Copy **one school**, never the whole dev database. The test schools
+  (`Ade Ewa Academic`, `Bright Future Academy`, `T`) and their audit noise
+  must not go live.
+- Neon must be **empty** (`schools_school` = 0). Abort otherwise.
+- Do it in **one transaction**. If anything looks wrong afterwards:
+  `DROP SCHEMA public CASCADE; CREATE SCHEMA public;` then `migrate` again.
+- Take a `db_backup` immediately after the load and before anything else.
+
+**Do not use `loaddata`.** From this PC the link to Neon is ~190 ms per round
+trip, and `loaddata` sends one INSERT per row: 2,000 rows became 2,000 round
+trips and did not finish in 10 minutes. PostgreSQL `COPY` sends one stream per
+table — the same 1,993 rows load in about 20 seconds.
+
+Four things that will bite you, in the order they bite:
+
+1. **Fixture shape.** In Django JSON fixtures the primary key is `obj["pk"]`,
+   not inside `fields`. A ForeignKey's DB column is `field.column`
+   (`user_id`) while its fixture key is `field.name` (`user`). `COPY` needs
+   the column names; the values come from the field names.
+2. **Sequences.** Explicit ids do not advance PostgreSQL sequences, so the
+   next real insert collides. Run `sqlsequencereset` for every app in the same
+   transaction (39 statements for this project).
+3. **Timestamps.** Django's JSON serializer writes datetimes to milliseconds
+   (`.808Z`) while PostgreSQL keeps microseconds (`.808397`). Load, then copy
+   the exact values into a temp table and `UPDATE ... FROM` (923 rows here).
+4. **Files.** FileField rows point at keys in B2. Local `media/` files are not
+   there, so skip `documents.Document` and re-upload on live.
+
+Verify with a checksum, not a row count: on both databases run
+`COPY (SELECT * FROM "<table>" WHERE id IN (<copied pks>) ORDER BY id) TO STDOUT`
+after `SET timezone='UTC'`, and compare the md5. Five Star: 33/33 tables
+identical.
 
 ## 10. Troubleshooting
 
