@@ -49,5 +49,48 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
+      # A failed backup used to say nothing except "step failed", because the
+      # command's own guard raised the error inside the step. This prints the
+      # SHAPE of each secret (present/empty, length) and never the value, so a
+      # red run names the bad secret. Lengths are safe: they are not secret.
+      - name: Check the secrets are shaped correctly
+        run: |
+          fail=0
+          check() {
+            name="$1"; value="$2"; expected="$3"
+            if [ -z "$value" ]; then
+              echo "::error::$name is empty or was never set"
+              fail=1
+            elif [ "${value#"$name="}" != "$value" ]; then
+              echo "::error::$name starts with '$name=' - paste only the value, not the whole .env line"
+              fail=1
+            elif [ -n "$expected" ] && [ "${#value}" -ne "$expected" ]; then
+              echo "::error::$name is ${#value} chars, expected $expected (wrong value, or a stray space/quote)"
+              fail=1
+            else
+              echo "$name ok (${#value} chars)"
+            fi
+          }
+          check SECRET_KEY "$SECRET_KEY" 50
+          # Shape only, no fixed length: these legitimately change (custom
+          # domain, new bucket, new region) and a backup must not block on that.
+          check ALLOWED_HOSTS "$ALLOWED_HOSTS" ""
+          check DATABASE_URL "$DATABASE_URL" ""
+          check AWS_S3_ENDPOINT_URL "$AWS_S3_ENDPOINT_URL" ""
+          check AWS_S3_REGION_NAME "$AWS_S3_REGION_NAME" ""
+          check AWS_ACCESS_KEY_ID "$AWS_ACCESS_KEY_ID" 25
+          check AWS_SECRET_ACCESS_KEY "$AWS_SECRET_ACCESS_KEY" 31
+          check BACKUP_BUCKET "$BACKUP_BUCKET" ""
+
+          case "$DATABASE_URL" in
+            "" ) ;;
+            postgresql://*|postgres://* ) ;;
+            * ) echo "::error::DATABASE_URL must start with postgresql://"; fail=1 ;;
+          esac
+          case "$DATABASE_URL" in
+            *-pooler*) echo "::error::DATABASE_URL contains -pooler - the backup needs the DIRECT Neon URL (no -pooler)"; fail=1 ;;
+          esac
+          [ "$fail" -eq 0 ] || exit 1
+
       - name: Dump and upload the database
         run: python manage.py db_backup --upload --keep 7
