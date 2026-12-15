@@ -16,8 +16,8 @@ from apps.schools.permissions import MANAGE_STRUCTURE_ROLES, role_required
 from .forms import GuardianForm, ParentForm, StudentDetailForm, StudentForm
 from .models import GuardianLink, Student
 from .services import (
-    add_guardian, create_parent, create_student, move_student, remove_guardian,
-    set_student_status, update_student,
+    add_guardian, can_set_student_photo, create_parent, create_student, move_student,
+    remove_guardian, set_student_photo, set_student_status, update_student,
 )
 
 manager_only = role_required(*MANAGE_STRUCTURE_ROLES)
@@ -188,8 +188,24 @@ def student_detail(request, pk):
             student.class_history.select_related("session", "school_class", "section")
         ),
         "sessions": AcademicSession.objects.for_school(request.school),
+        "can_set_photo": can_set_student_photo(request, student),
+        "initials": (student.first_name[:1] + student.last_name[:1]).upper(),
+        "photo_url": reverse("students:photo", args=[student.pk]),
     }
     return render(request, "students/student_detail.html", context)
+
+
+@role_required(*MANAGE_STRUCTURE_ROLES, Membership.Role.TEACHER)
+@require_POST
+def student_photo(request, pk):
+    """Pupil photo upload. The service decides who may do it; this only reports back."""
+    student = get_for_school_or_404(Student, request, pk=pk)
+    try:
+        set_student_photo(request, student, request.FILES.get("photo"))
+        messages.success(request, "Photo updated.")
+    except ValidationError as exc:
+        messages.error(request, _text(exc))
+    return redirect("students:detail", pk=student.pk)
 
 
 @manager_only

@@ -39,10 +39,13 @@
               <span class="absolute right-1 top-1 min-w-[1.25rem] rounded-full bg-red-600 px-1 text-center text-[10px] font-bold leading-5 text-white">{{ unread_notifications }}</span>
             {% endif %}
           </a>
-          <form method="post" action="{% url 'accounts:logout' %}">
-            {% csrf_token %}
-            <button type="submit" class="text-sm font-semibold text-brand-700 hover:underline">Log out</button>
-          </form>
+          <div class="flex items-center gap-3">
+            <a href="{% url 'accounts:profile' %}" class="text-sm font-semibold text-slate-600 hover:underline">My profile</a>
+            <form method="post" action="{% url 'accounts:logout' %}">
+              {% csrf_token %}
+              <button type="submit" class="text-sm font-semibold text-brand-700 hover:underline">Log out</button>
+            </form>
+          </div>
         </div>
       </div>
     </aside>
@@ -85,10 +88,13 @@
               <span class="absolute right-1 top-1 min-w-[1.25rem] rounded-full bg-red-600 px-1 text-center text-[10px] font-bold leading-5 text-white">{{ unread_notifications }}</span>
             {% endif %}
           </a>
-          <form method="post" action="{% url 'accounts:logout' %}">
-            {% csrf_token %}
-            <button type="submit" class="text-sm font-semibold text-brand-700 hover:underline">Log out</button>
-          </form>
+          <div class="flex items-center gap-3">
+            <a href="{% url 'accounts:profile' %}" class="text-sm font-semibold text-slate-600 hover:underline">My profile</a>
+            <form method="post" action="{% url 'accounts:logout' %}">
+              {% csrf_token %}
+              <button type="submit" class="text-sm font-semibold text-brand-700 hover:underline">Log out</button>
+            </form>
+          </div>
         </div>
       </div>
     </aside>
@@ -174,6 +180,14 @@
       if (eye) eye.classList.toggle("hidden", hidden);
       if (eyeOff) eyeOff.classList.toggle("hidden", !hidden);
       button.setAttribute("aria-label", hidden ? "Hide password" : "Show password");
+    });
+
+    // A pen badge wraps a hidden file input. Choosing a file uploads it at once,
+    // so there is no extra "Save" step the person could forget.
+    document.addEventListener("change", function (event) {
+      var input = event.target.closest("[data-photo-input]");
+      if (!input || !input.files || !input.files.length) return;
+      if (input.form) input.form.submit();
     });
   </script>
 

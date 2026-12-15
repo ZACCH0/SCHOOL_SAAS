@@ -1,0 +1,26 @@
+{# Picture with an optional pen badge. Pass: person, name, initials, and photo_url to allow changing it. #}
+<div class="relative inline-block">
+  {% if person.photo %}
+    <img src="{{ person.photo.url }}" alt="{{ name }}"
+         class="{{ avatar_class|default:'h-20 w-20' }} rounded-full object-cover ring-1 ring-line">
+  {% else %}
+    <span aria-hidden="true"
+          class="{{ avatar_class|default:'h-20 w-20' }} inline-flex items-center justify-center rounded-full bg-brand-50 text-lg font-bold text-brand-700 ring-1 ring-line">{{ initials }}</span>
+  {% endif %}
+  {% if photo_url %}
+    <form method="post" enctype="multipart/form-data" action="{{ photo_url }}"
+          class="absolute -bottom-1 -right-1">
+      {% csrf_token %}
+      <label class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-brand-600 text-white shadow-sm ring-2 ring-white hover:bg-brand-700">
+        <span class="sr-only">Change photo</span>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8"
+             stroke="currentColor" class="h-4 w-4" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 7.125v10.5a2.25 2.25 0 0 1-2.25 2.25H7.5a2.25 2.25 0 0 1-2.25-2.25v-9.75" />
+        </svg>
+        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp"
+               class="sr-only" data-photo-input>
+      </label>
+    </form>
+  {% endif %}
+</div>

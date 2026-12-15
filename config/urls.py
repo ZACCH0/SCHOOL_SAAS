@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
@@ -21,3 +23,11 @@ urlpatterns = [
     path("api/v1/", include("apps.api.urls")),
     path("", include("apps.core.urls")),
 ]
+
+if settings.DEBUG:
+    # Development only: serve uploaded files (documents, profile photos) from
+    # MEDIA_ROOT so they display locally. In production files live in the
+    # private B2 bucket, handed out as short-lived signed URLs, and documents
+    # are still only downloadable through their permission-checked view.
+    # Django disables this helper when DEBUG is False.
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -5,15 +5,22 @@
 {% block content %}
   {% include "components/page_header.html" with title=student.first_name|add:" "|add:student.last_name crumb="Students" subtitle=student.admission_number %}
 
-  <div class="mb-6 flex flex-wrap gap-3">
-    <a href="{% url 'students:edit' student.pk %}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-brand-700">Edit details</a>
-    {% if student.status == "active" %}
-      {% include "components/status_chip.html" with kind="ok" label="Active" %}
-    {% elif student.status == "suspended" %}
-      {% include "components/status_chip.html" with kind="warn" label="Suspended" %}
+  <div class="mb-6 flex flex-wrap items-center gap-4">
+    {% if can_set_photo %}
+      {% include "components/avatar.html" with person=student name=student initials=initials photo_url=photo_url avatar_class="h-16 w-16" %}
     {% else %}
-      {% include "components/status_chip.html" with kind="neutral" label=student.status %}
+      {% include "components/avatar.html" with person=student name=student initials=initials avatar_class="h-16 w-16" %}
     {% endif %}
+    <div class="flex flex-wrap gap-3">
+      <a href="{% url 'students:edit' student.pk %}" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-brand-700">Edit details</a>
+      {% if student.status == "active" %}
+        {% include "components/status_chip.html" with kind="ok" label="Active" %}
+      {% elif student.status == "suspended" %}
+        {% include "components/status_chip.html" with kind="warn" label="Suspended" %}
+      {% else %}
+        {% include "components/status_chip.html" with kind="neutral" label=student.status %}
+      {% endif %}
+    </div>
   </div>
 
   <div class="grid gap-6 md:grid-cols-2">

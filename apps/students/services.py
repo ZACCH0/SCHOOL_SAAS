@@ -249,6 +249,22 @@ def ensure_can_set_student_photo(request, student):
         )
 
 
+def can_set_student_photo(request, student):
+    """Whether the badge should be shown at all. Only an affordance — never the check.
+
+    The upload view calls the service again, so hiding the badge is a courtesy,
+    not a permission.
+    """
+    school = getattr(request, "school", None)
+    if school is None or student.school_id != school.pk:
+        return False
+    try:
+        ensure_can_set_student_photo(request, student)
+    except PermissionDenied:
+        return False
+    return True
+
+
 @transaction.atomic
 def set_student_photo(request, student, upload):
     """Replace one pupil's photo, with the size and format checks done on the server."""

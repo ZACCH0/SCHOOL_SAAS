@@ -13,12 +13,14 @@ from django.views.decorators.http import require_POST
 
 from apps.audit.services import record
 from apps.schools.models import Membership
-from apps.schools.permissions import MANAGE_STRUCTURE_ROLES, role_required
+from apps.schools.permissions import (
+    MANAGE_STRUCTURE_ROLES, membership_required, role_required,
+)
 
 from .channels import SmsDeliveryError
 from .forms import IdentifierForm
 from .models import OneTimeCode, User
-from .services import issue_code, verify_code
+from .services import issue_code, set_own_photo, verify_code
 from .services import reset_password
 
 
@@ -194,3 +196,36 @@ def activate(request, uidb64):
     request.session["otp_pk"] = user.pk
     request.session["otp_purpose"] = str(OneTimeCode.Purpose.ACTIVATION)
     return redirect("accounts:password_reset_code")
+
+
+def _initials(first_name, last_name, fallback):
+    """Two letters for the placeholder circle, so an empty photo still looks deliberate."""
+    letters = (first_name[:1] + last_name[:1]).strip()
+    return (letters or fallback[:2]).upper()
+
+
+@membership_required
+def profile(request):
+    """A member's own page: who they are, and their picture."""
+    user = request.user
+    return render(
+        request,
+        "accounts/profile.html",
+        {
+            "membership": request.membership,
+            "initials": _initials(user.first_name, user.last_name, user.get_username()),
+            "photo_url": reverse("accounts:photo"),
+        },
+    )
+
+
+@membership_required
+@require_POST
+def photo(request):
+    """Own-photo upload. POST only, and the actor always comes from the session."""
+    try:
+        set_own_photo(request, request.FILES.get("photo"))
+        messages.success(request, "Your photo was updated.")
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+    return redirect("accounts:profile")
