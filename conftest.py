@@ -62,3 +62,24 @@ def login_as(client, make_member):
         return member
 
     return login
+
+
+@pytest.fixture
+def make_photo():
+    """Build a real in-memory picture for upload tests.
+
+    Real bytes matter: the photo checks open the file with Pillow, so a file
+    named .jpg but filled with text must fail exactly as it would in production.
+    """
+
+    def make(fmt="JPEG", size=(1400, 900), name="face.jpg", content_type="image/jpeg"):
+        from io import BytesIO
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+
+        buffer = BytesIO()
+        Image.new("RGB", size, (15, 118, 110)).save(buffer, format=fmt)
+        return SimpleUploadedFile(name, buffer.getvalue(), content_type=content_type)
+
+    return make

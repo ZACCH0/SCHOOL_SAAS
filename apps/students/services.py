@@ -1,9 +1,11 @@
 from django.contrib.auth import get_user_model, password_validation
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
 from apps.audit.services import record
 from apps.academics.selectors import current_session
+from apps.classes.selectors import is_form_teacher
+from apps.core.photos import read_photo
 from apps.schools.permissions import MANAGE_STRUCTURE_ROLES, require_role
 from apps.schools.service_helpers import ensure_owned, save_or_explain
 
@@ -217,3 +219,44 @@ def remove_guardian(request, link):
     link.delete()
     record(request, "guardian.unlinked", target=None, guardian=username, student=link.student_id)
     return username
+
+
+def ensure_can_set_student_photo(request, student):
+    """Owner and admin may set any pupil's photo. A teacher only for their own class.
+
+    A child's face is personal data, so a teacher who merely teaches one subject
+    to the class is not enough: it has to be the form teacher of that class (or
+    that section) in the current session.
+    """
+    membership = getattr(request, "membership", None)
+    if membership is None:
+        raise PermissionDenied
+    if membership.role in MANAGE_STRUCTURE_ROLES:
+        return
+    if membership.role != Membership.Role.TEACHER:
+        raise PermissionDenied(
+            "Only the school office or the class teacher can change a pupil's photo."
+        )
+    session = current_session(student.school)
+    if not is_form_teacher(
+        membership,
+        school_class=student.current_class,
+        section=student.current_section,
+        session=session,
+    ):
+        raise PermissionDenied(
+            "Only the class teacher of this pupil can change the photo."
+        )
+
+
+@transaction.atomic
+def set_student_photo(request, student, upload):
+    """Replace one pupil's photo, with the size and format checks done on the server."""
+    ensure_owned(request, student)
+    ensure_can_set_student_photo(request, student)
+    student.photo.save("photo.jpg", read_photo(upload), save=True)
+    record(
+        request, "students.photo_changed", target=student,
+        admission_number=student.admission_number,
+    )
+    return student

@@ -4,6 +4,8 @@ from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Lower
 
+from apps.core.photos import user_photo_path, validate_photo_size
+
 from .normalization import normalize_phone
 
 
@@ -12,6 +14,11 @@ class User(AbstractUser):
 
     phone = models.CharField(max_length=20, blank=True)
     must_change_password = models.BooleanField(default=False, db_index=True)
+    photo = models.ImageField(
+        upload_to=user_photo_path,
+        blank=True,
+        validators=[validate_photo_size],
+    )
 
     class Meta(AbstractUser.Meta):
         constraints = [

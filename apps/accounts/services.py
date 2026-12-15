@@ -2,11 +2,12 @@ import hashlib
 import secrets
 
 from django.contrib.auth import password_validation
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
 
 from apps.audit.services import record
+from apps.core.photos import read_photo
 from apps.schools.models import Membership
 from apps.schools.permissions import MANAGE_STRUCTURE_ROLES, require_role
 from apps.schools.service_helpers import ensure_owned
@@ -152,3 +153,20 @@ def reset_password(request, membership):
         membership_role=membership.get_role_display(),
     )
     return temporary
+
+
+@transaction.atomic
+def set_own_photo(request, upload):
+    """A member changes their own picture. Nobody may change another person's.
+
+    Deliberately takes the user from the request rather than an id, so there is
+    no parameter to tamper with: a user can only ever replace their own photo.
+    """
+    if getattr(request, "membership", None) is None:
+        raise PermissionDenied("Join a school before changing your photo.")
+    user = request.user
+    # read_photo() enforces the 2 MB limit and re-encodes the bytes, so nothing
+    # the browser claims about the file is trusted.
+    user.photo.save("photo.jpg", read_photo(upload), save=True)
+    record(request, "accounts.photo_changed", target=user)
+    return user

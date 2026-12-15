@@ -6,6 +6,7 @@ from django.db.models.functions import Lower
 
 from apps.academics.models import AcademicSession
 from apps.classes.models import SchoolClass, Section
+from apps.core.photos import student_photo_path, validate_photo_size
 from apps.schools.models import Membership, ValidatedSchoolModel
 
 
@@ -44,6 +45,11 @@ class Student(ValidatedSchoolModel):
         blank=True,
         on_delete=models.PROTECT,
         related_name="students",
+    )
+    photo = models.ImageField(
+        upload_to=student_photo_path,
+        blank=True,
+        validators=[validate_photo_size],
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
