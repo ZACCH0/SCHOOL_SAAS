@@ -11,7 +11,7 @@ Browser ──HTTPS──> Render Free (Docker, Frankfurt)
                        ├── Backblaze B2 (private bucket, signed URLs)
                        ├── Brevo HTTPS API (email)
                        └── Termii HTTPS API (SMS, optional)
-GitHub Actions (02:00 Lagos) ──> Neon direct URL ──> B2 backups/
+GitHub Actions (daily; cron 01:00 UTC, often delayed) ──> Neon direct URL ──> B2 backups/
 ```
 
 ## 0. Why these providers
@@ -201,8 +201,14 @@ password** flow for users with no email. The pilot can run at ₦0.
 
 ## 7. Nightly backups (GitHub Actions)
 
-The workflow is `.github/workflows/backup.yml`; it runs daily at 01:00 UTC
-(02:00 Lagos) and can be started manually.
+The workflow is `.github/workflows/backup.yml`; its cron is daily at 01:00 UTC
+(02:00 Lagos) and it can be started manually.
+
+> **The cron is a request, not a promise.** GitHub delays scheduled workflows
+> under load: the pilot's first six successful runs landed between **12:00 and
+> 16:00 UTC**, not 01:00. The backup is still daily and unattended — just do not
+> tell a parent it runs at 02:00. Verified 2026-12-15: runs #8-#13 green,
+> `backups/` rotated to exactly 7 objects, newest file parsed and checked.
 
 1. GitHub repo → **Settings → Secrets and variables → Actions**.
 2. Add these repository secrets:
@@ -267,16 +273,24 @@ Never restore over the live database without a fresh backup first.
 ## 8. Verification checklist
 
 - [ ] `https://skulmark.onrender.com` loads over HTTPS (first load after
-      idle may take ~1 minute).
+      idle may take ~1 minute). *Verified from outside the owner's network on
+      2026-12-15 — `/health/` returned `{"status": "ok", "database": "ok"}`,
+      the login page rendered and the CSS was served — but not yet in the
+      owner's browser: that PC cannot reach Render's edge (see Troubleshooting).*
 - [ ] Login works; 5 wrong passwords lock the account.
 - [ ] Password reset email arrives (Brevo sender verified).
 - [ ] If Termii is funded, the SMS code arrives on a real phone.
 - [ ] Upload a document → redeploy → the document still downloads (B2).
 - [ ] A report-card PDF downloads and looks correct (Pango in Docker).
-- [ ] The `backup` workflow is green and a file appears in B2 `backups/`.
-- [ ] Production DB contains only real data.
-- [ ] `python manage.py check --deploy` shows no errors (warnings about
+- [x] The `backup` workflow is green and a file appears in B2 `backups/`.
+      *Verified 2026-12-15: six consecutive scheduled runs (#8-#13) green,
+      7 objects rotated in `backups/`, newest file downloaded and parsed
+      (1,997 objects, 35 models, 628 audit rows, Five Star).*
+- [x] Production DB contains only real data. *Verified 2026-12-15 from the
+      backup contents: 1 school, 11 users, 74 students, 74 invoices, 4 payments.*
+- [x] `python manage.py check --deploy` shows no errors (warnings about
       HSTS subdomains/preload are expected until the domain exists).
+      *Verified 2026-12-15: no errors, only W005/W021.*
 - [ ] When HTTPS is confirmed, set `SECURE_HSTS_SECONDS=31536000` and
       redeploy.
 
@@ -364,6 +378,7 @@ identical.
 | First request of the day is slow | Expected: Render Free cold start (~1 minute). |
 | Neon `too many connections` | Use the pooled URL on Render, keep `CONN_MAX_AGE=0`. |
 | `db_backup --upload` fails in Actions | Check the direct Neon URL and the B2 secrets; the local file is kept on failure. |
+| `SSL: UNEXPECTED_EOF_WHILE_READING` or `schannel: failed to receive handshake`, browser shows a blank error | The network cannot reach Render's edge. `*.onrender.com` and `dashboard.render.com` both resolve to `216.24.57.16/.18`; if TLS to those fails while `render.com` and `api.render.com` work, it is the ISP path, not the app. Confirm from a phone hotspot or VPN (seen on the owner's PC 2026-12-15). |
 
 ## 11. Custom domain (later)
 
