@@ -2,13 +2,40 @@
 
 Single source of truth for where the project stands. Rules for updating it are in `AGENTS.md` section 9.
 
-**Last updated:** 2026-12-15 (T20 complete: profile photos for members and pupils — profile page, pen-badge upload, dev media serving. **687 passed**. T18 items 2-4 still blocked by the owner's network, which cannot reach `*.onrender.com`)
+**Last updated:** 2026-12-16 (session checkpoint. **T20 profile photos is finished and committed** — T20a fields/services `0329464`, T20b profile page + pen badge `71fb56b`, docs `5b513c2` / `50ab3f7`. Suite **687 passed**. Nothing is half-done; the only uncommitted file is the owner's own `templates/accounts/login.html`. T18 items 2-4 still blocked by the owner's network, which cannot reach `*.onrender.com`)
 **Current phase:** Modules 1-4 hard complete. Agreed order 2026-11-12: T17 (verified) → T18 deploy → T20 profile photos → T21 public school pages → final UI pass; Analytics stays optional (owner decides later).
 **Current task:** T20 profile photos — **DONE (unverified by owner)**. T20a added `User.photo`/`Student.photo`, the shared photo rules (2 MB cap, Pillow-verified bytes, re-encode to JPEG ≤512 px, new key per upload), `is_form_teacher` and the two services. T20b added the `/accounts/profile/` page with an own-photo upload, the pen-badge component, the badge on the pupil page, a "My profile" link in both sidebars, and development-only media serving. Suite **687 passed**. **Known gap: the pupil badge is only reachable on `students:detail`, which is `@manager_only`, so a form teacher currently has no page to use that permission — see "Known issues".**
 
 **Next task (exact steps):** *(A) Local work that needs no live site — **T21 school public home page**, or first close the T20 teacher gap by putting the avatar + badge on the attendance register (owner decides).* *(B) As soon as a network can reach Render:* (1) confirm `https://skulmark.onrender.com/health/` in a browser; (2) walk the live pages as `zacch_owner` — report-card PDF, invoice print, one date/time check; (3) upload a document on live, redeploy, download it again — **the B2 round-trip has still never been exercised through the live UI**; (4) Brevo (key already in hand): Render → Environment, set `EMAIL_PROVIDER=brevo`, `BREVO_API_KEY`, `DEFAULT_FROM_EMAIL` = the verified sender, Manual Deploy, then send one real password reset; (5) finish `DEPLOY.md` §8. **Separate bug to fix: the site was asleep at 00:24 UTC although Monitor 1 should keep it awake — check the UptimeRobot monitor's state and URL.** Note: the next Render deploy will also apply the two photo migrations (`accounts.0004`, `students.0002`). Optional, owner decides: `healthCheckPath: /health/` in `render.yaml`.
 
-## Task boardStatuses: `TODO`, `IN PROGRESS`, `DONE (unverified)`, `DONE (verified)`.
+## Resume point — start here next session (2026-12-16)
+
+**Nothing is half-finished.** T20 (profile photos) is complete and committed; the working tree is clean except `templates/accounts/login.html`, which is the owner's own UI edit and is deliberately left uncommitted.
+
+1. **Owner verifies T20 in the browser** (it is marked DONE *unverified*, because nobody has looked at it yet):
+
+   ```powershell
+   python manage.py migrate
+   python manage.py runserver
+   ```
+
+   - Sidebar → **My profile** → tap the pen badge → choose a photo. It should appear shrunk (longest side ≤512 px). A 3 MB photo must be refused, and so must a `.txt` renamed to `.jpg`, each with a readable message.
+   - **Students → open a pupil** → the pen badge sits left of "Edit details".
+   - Photos only display locally with `DEBUG=True` (the dev server serves `/media/`). With `DEBUG=False` on your PC they will not load — that is expected; production uses B2 signed URLs.
+
+2. **Two owner decisions are waiting** (both in Known issues):
+   - Should the avatar + pen badge also go on the **attendance register**, so a class teacher can actually use the permission the owner chose? Right now the only page with the badge is `students:detail`, which is office-only, so the teacher permission is enforced but unreachable.
+   - Keep `templates/accounts/login.html` uncommitted, or commit it as the owner's UI work?
+
+3. **Next build task:** T21, the school public home page (gallery, news, admissions) — no live site needed. T18 items 2-4 stay blocked until a network can reach `*.onrender.com`.
+
+4. **State to trust:** `687 passed`, `manage.py check` clean, `makemigrations --check` no changes, CSS rebuilt. Branch `main`, **7 commits ahead of `origin/main` — nothing pushed yet.**
+
+Live-site steps are in "Next task" above and in `DEPLOY.md` §8.
+
+## Task board
+
+Statuses: `TODO`, `IN PROGRESS`, `DONE (unverified)`, `DONE (verified)`.
 
 | ID | Task | Status | Evidence |
 |---|---|---|---|
@@ -52,6 +79,11 @@ Single source of truth for where the project stands. Rules for updating it are i
 | P3 | Parent portal step 3: report card HTML + PDF for linked parents | DONE (verified) | Owner opened/downloaded the PDF from the portal; label size fixed on their feedback. 20 portal tests; 376 passed |
 
 ## Task log (newest first)
+
+### Session checkpoint (2026-12-16, docs only)
+- Session ended right after T20. Added the **Resume point** section near the top of this file: what is done, what the owner must verify in the browser, the two decisions waiting on the owner (attendance-register badge for class teachers; the uncommitted `templates/accounts/login.html`), the next build task (T21) and the exact state to trust (`687 passed`, clean `check`, no pending migrations, `main` 7 commits ahead of `origin/main`)
+- No code changed, no tests re-run. Fixed the broken `## Task boardStatuses:` heading while editing that area
+- Last code commits: `71fb56b` (T20b UI), `50ab3f7` (T20b docs), `0329464` (T20a), `5b513c2` (T20a docs)
 
 ### T20b: profile page and pen-badge photo upload UI (2026-12-15, 687 passed)
 - **Profile page** `/accounts/profile/` (`accounts:profile`, any member): picture, name, `@username`, role and school, plus the email/phone the school holds. `templates/accounts/profile.html`
