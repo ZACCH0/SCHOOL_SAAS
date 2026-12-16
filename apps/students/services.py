@@ -221,15 +221,22 @@ def remove_guardian(request, link):
     return username
 
 
-def ensure_can_set_student_photo(request, student):
-    """Owner and admin may set any pupil's photo. A teacher only for their own class.
+def ensure_photo_permission(request, school_class, section=None, session=None):
+    """The single rule for who may set a pupil's photo, for one class/section.
 
-    A child's face is personal data, so a teacher who merely teaches one subject
-    to the class is not enough: it has to be the form teacher of that class (or
-    that section) in the current session.
+    Owner and admin may set any pupil's photo. A teacher only for the class
+    (or section) they are the form teacher of in the current session — a
+    teacher who merely teaches one subject to the class is not enough: a
+    child's face is personal data.
+
+    Asking at class level lets one register page answer once instead of once
+    per pupil. Pass ``session`` when the caller already has it.
     """
     membership = getattr(request, "membership", None)
-    if membership is None:
+    school = getattr(request, "school", None)
+    if membership is None or school is None:
+        raise PermissionDenied
+    if school_class is not None and school_class.school_id != school.pk:
         raise PermissionDenied
     if membership.role in MANAGE_STRUCTURE_ROLES:
         return
@@ -237,11 +244,12 @@ def ensure_can_set_student_photo(request, student):
         raise PermissionDenied(
             "Only the school office or the class teacher can change a pupil's photo."
         )
-    session = current_session(student.school)
+    if session is None:
+        session = current_session(school)
     if not is_form_teacher(
         membership,
-        school_class=student.current_class,
-        section=student.current_section,
+        school_class=school_class,
+        section=section,
         session=session,
     ):
         raise PermissionDenied(
@@ -249,8 +257,16 @@ def ensure_can_set_student_photo(request, student):
         )
 
 
+def ensure_can_set_student_photo(request, student):
+    """Owner and admin may set any pupil's photo. A teacher only for their own class."""
+    ensure_photo_permission(
+        request, student.current_class, student.current_section,
+        session=current_session(student.school),
+    )
+
+
 def can_set_student_photo(request, student):
-    """Whether the badge should be shown at all. Only an affordance — never the check.
+    """Whether the badge should be shown on the pupil page. Only an affordance.
 
     The upload view calls the service again, so hiding the badge is a courtesy,
     not a permission.
@@ -260,6 +276,19 @@ def can_set_student_photo(request, student):
         return False
     try:
         ensure_can_set_student_photo(request, student)
+    except PermissionDenied:
+        return False
+    return True
+
+
+def can_set_photos_for_class(request, school_class, section=None, session=None):
+    """Whether the badge should be shown on every pupil of one class or register.
+
+    Same rule as ensure_can_set_student_photo, asked once for the class.
+    Only an affordance: every upload still goes through set_student_photo.
+    """
+    try:
+        ensure_photo_permission(request, school_class, section, session)
     except PermissionDenied:
         return False
     return True

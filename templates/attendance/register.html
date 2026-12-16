@@ -27,9 +27,17 @@
     {% for line in records %}
       <div class="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-line sm:px-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="min-w-0">
-            <p class="truncate font-bold text-ink">{{ line.student.last_name }}, {{ line.student.first_name }}</p>
-            <p class="text-xs text-muted">{{ line.student.admission_number }}</p>
+          <div class="flex min-w-0 items-center gap-3">
+            {% if can_set_photos %}
+              {% url 'students:photo' line.student.pk as photo_upload_url %}
+              {% include "components/avatar.html" with person=line.student name=line.student initials=line.student.initials photo_url=photo_upload_url next_url=request.get_full_path avatar_class="h-11 w-11" %}
+            {% else %}
+              {% include "components/avatar.html" with person=line.student name=line.student initials=line.student.initials avatar_class="h-11 w-11" %}
+            {% endif %}
+            <div class="min-w-0">
+              <p class="truncate font-bold text-ink">{{ line.student.last_name }}, {{ line.student.first_name }}</p>
+              <p class="text-xs text-muted">{{ line.student.admission_number }}</p>
+            </div>
           </div>
           {% if editable %}
             <form method="post" action="{% url 'attendance:mark' register.pk %}" class="flex items-center gap-2">

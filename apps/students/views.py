@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import Count, Q
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from apps.classes.models import SchoolClass, Section
@@ -189,10 +190,24 @@ def student_detail(request, pk):
         ),
         "sessions": AcademicSession.objects.for_school(request.school),
         "can_set_photo": can_set_student_photo(request, student),
-        "initials": (student.first_name[:1] + student.last_name[:1]).upper(),
+        "initials": student.initials,
         "photo_url": reverse("students:photo", args=[student.pk]),
     }
     return render(request, "students/student_detail.html", context)
+
+
+def _after_photo_upload(request, student):
+    """Send the uploader back to the page that posted the form, if it is on
+    this site, else the pupil page. The attendance register is where a form
+    teacher works, and students:detail is closed to them."""
+    target = (request.POST.get("next") or "").strip()
+    if target and url_has_allowed_host_and_scheme(
+        target,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return target
+    return reverse("students:detail", args=[student.pk])
 
 
 @role_required(*MANAGE_STRUCTURE_ROLES, Membership.Role.TEACHER)
@@ -205,7 +220,7 @@ def student_photo(request, pk):
         messages.success(request, "Photo updated.")
     except ValidationError as exc:
         messages.error(request, _text(exc))
-    return redirect("students:detail", pk=student.pk)
+    return redirect(_after_photo_upload(request, student))
 
 
 @manager_only

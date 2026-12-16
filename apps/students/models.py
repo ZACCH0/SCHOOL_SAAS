@@ -81,6 +81,10 @@ class Student(ValidatedSchoolModel):
     def __str__(self):
         return f"{self.first_name} {self.last_name} ({self.admission_number})"
 
+    @property
+    def initials(self):
+        return (self.first_name[:1] + self.last_name[:1]).upper()
+
 
 class GuardianLink(ValidatedSchoolModel):
     """Documents link a parent's account to one child."""

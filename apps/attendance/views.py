@@ -12,6 +12,7 @@ from apps.schools.lookups import get_for_school_or_404
 from apps.schools.permissions import MANAGE_STRUCTURE_ROLES, role_required
 from apps.schools.models import Membership
 
+from apps.students.services import can_set_photos_for_class
 from .forms import OPEN_STATUSES, OpenRegisterForm
 from .models import AttendanceRecord, AttendanceSession
 from .services import mark_student, open_register
@@ -165,6 +166,9 @@ def register_page(request, pk):
             "editable": editable,
             "statuses": OPEN_STATUSES,
             "summary": summary,
+            "can_set_photos": can_set_photos_for_class(
+                request, register.school_class, register.section
+            ),
         },
     )
 
