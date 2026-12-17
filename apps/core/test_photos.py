@@ -1,4 +1,4 @@
-"""The shared photo rules: gallery 4:3 framing and EXIF upright rotation."""
+"""The shared photo rules: gallery crop-to-fill framing and EXIF rotation."""
 
 from io import BytesIO
 
@@ -16,26 +16,6 @@ def upload_from(image, *, fmt="JPEG", exif=None, name="photo.jpg"):
     else:
         image.save(buffer, format=fmt)
     return SimpleUploadedFile(name, buffer.getvalue(), content_type="image/jpeg")
-
-
-def marked_portrait(size=(300, 600)):
-    """Red top band, green middle, blue bottom band."""
-    image = Image.new("RGB", size, (0, 200, 0))
-    band = size[1] // 15
-    for x in range(size[0]):
-        for y in list(range(band)) + list(range(size[1] - band, size[1])):
-            image.putpixel((x, y), (255, 0, 0) if y < band else (0, 0, 255))
-    return image
-
-
-def marked_landscape(size=(1200, 300)):
-    """Red left band, green middle, blue right band."""
-    image = Image.new("RGB", size, (0, 200, 0))
-    band = size[0] // 20
-    for y in range(size[1]):
-        for x in list(range(band)) + list(range(size[0] - band, size[0])):
-            image.putpixel((x, y), (255, 0, 0) if x < band else (0, 0, 255))
-    return image
 
 
 def open_result(content):
@@ -57,6 +37,11 @@ def is_green(pixel):
     return g > 140 and r < 90 and b < 90
 
 
+def is_teal(pixel):
+    r, g, b = pixel
+    return abs(r - 15) < 12 and abs(g - 118) < 12 and abs(b - 110) < 12
+
+
 @pytest.mark.parametrize("size", [(300, 600), (600, 300), (400, 400), (1200, 900)])
 def test_every_gallery_upload_becomes_exactly_1200_by_900_jpeg(size):
     content = read_gallery_photo(upload_from(Image.new("RGB", size, (15, 118, 110))))
@@ -66,40 +51,73 @@ def test_every_gallery_upload_becomes_exactly_1200_by_900_jpeg(size):
     assert result.size == (1200, 900)
 
 
-def test_tall_picture_keeps_its_top_and_bottom_bands():
-    content = read_gallery_photo(upload_from(marked_portrait()))
-    result = open_result(content)
+def test_tall_picture_is_cropped_from_the_top_and_fills_the_frame():
+    # 300 x 600: red top third, green middle, blue bottom third.
+    image = Image.new("RGB", (300, 600), (0, 200, 0))
+    for x in range(300):
+        for y in range(600):
+            if y < 200:
+                image.putpixel((x, y), (255, 0, 0))
+            elif y >= 400:
+                image.putpixel((x, y), (0, 0, 255))
+    result = open_result(read_gallery_photo(upload_from(image)))
 
+    # Crop-to-fill keeps the upper 4:3 band (y 45..270): red at the top,
+    # green below; the blue bottom is trimmed and there are no side bars.
     assert result.size == (1200, 900)
-    # Whole portrait kept: top band at the top, bottom band at the bottom.
-    assert is_red(result.getpixel((600, 15)))
-    assert is_green(result.getpixel((600, 450)))
-    assert is_bluish(result.getpixel((600, 885)))
-    # Sides are the blurred, darkened backdrop (not the foreground colours).
-    side = result.getpixel((40, 450))
-    assert not is_green(side)
-    assert max(side) < 130
+    assert is_red(result.getpixel((600, 10)))
+    assert is_red(result.getpixel((5, 5)))
+    assert is_red(result.getpixel((1195, 5)))
+    assert is_green(result.getpixel((600, 890)))
+    assert is_green(result.getpixel((5, 895)))
+    assert is_green(result.getpixel((1195, 895)))
 
 
-def test_wide_picture_keeps_its_left_and_right_bands():
-    content = read_gallery_photo(upload_from(marked_landscape()))
-    result = open_result(content)
+def test_tall_picture_has_no_blurred_or_darkened_side_bars():
+    result = open_result(
+        read_gallery_photo(upload_from(Image.new("RGB", (300, 600), (255, 255, 255))))
+    )
 
-    assert is_red(result.getpixel((40, 450)))
-    assert is_green(result.getpixel((600, 450)))
-    assert is_bluish(result.getpixel((1160, 450)))
+    for point in ((5, 450), (1195, 450), (600, 450), (600, 10), (600, 890)):
+        r, g, b = result.getpixel(point)
+        assert min(r, g, b) >= 235
 
 
-def test_a_4x3_picture_fills_the_frame_with_no_backdrop():
+def test_wide_picture_is_cropped_from_the_sides_and_fills_the_frame():
+    # 1200 x 300: red left quarter, green middle half, blue right quarter.
+    image = Image.new("RGB", (1200, 300), (0, 200, 0))
+    for x in range(1200):
+        for y in range(300):
+            if x < 300:
+                image.putpixel((x, y), (255, 0, 0))
+            elif x >= 900:
+                image.putpixel((x, y), (0, 0, 255))
+    result = open_result(read_gallery_photo(upload_from(image)))
+
+    # Crop-to-fill keeps only the middle (x 400..800): all green, no bands.
+    for point in ((5, 5), (1195, 5), (5, 895), (600, 450), (1195, 895)):
+        assert is_green(result.getpixel(point))
+
+
+def test_a_4x3_picture_fills_the_frame_with_no_bars():
     content = read_gallery_photo(upload_from(Image.new("RGB", (800, 600), (15, 118, 110))))
     result = open_result(content)
 
-    for point in ((5, 5), (1195, 5), (5, 895), (1195, 895)):
-        r, g, b = result.getpixel(point)
-        assert abs(r - 15) < 12 and abs(g - 118) < 12 and abs(b - 110) < 12
+    for point in ((5, 5), (1195, 5), (5, 895), (1195, 895), (600, 450)):
+        assert is_teal(result.getpixel(point))
 
 
-def test_a_sideways_phone_photo_is_turned_upright():
+def test_a_small_picture_is_scaled_up_to_fill_the_frame():
+    result = open_result(
+        read_gallery_photo(upload_from(Image.new("RGB", (160, 120), (15, 118, 110))))
+    )
+
+    assert result.size == (1200, 900)
+    assert is_teal(result.getpixel((5, 5)))
+    assert is_teal(result.getpixel((1195, 895)))
+
+
+def test_a_sideways_phone_photo_is_turned_upright_before_cropping():
     # Stored pixels: 400 x 200, left half red, right half blue.
     sideways = Image.new("RGB", (400, 200), (0, 0, 255))
     for x in range(200):
@@ -114,16 +132,10 @@ def test_a_sideways_phone_photo_is_turned_upright():
     assert is_red(upright.getpixel((100, 30)))
     assert is_bluish(upright.getpixel((100, 370)))
 
+    # Upright, the red (formerly left) half is the top half, so the top-biased
+    # 4:3 crop is all red; if it had stayed sideways, blue would show.
     framed = open_result(read_gallery_photo(upload))
     assert framed.size == (1200, 900)
-    assert is_red(framed.getpixel((600, 30)))
-    assert is_bluish(framed.getpixel((600, 870)))
-
-
-def test_a_small_gallery_picture_is_scaled_up_to_fill_its_side():
-    content = read_gallery_photo(upload_from(marked_portrait(size=(200, 300))))
-    result = open_result(content)
-
-    assert result.size == (1200, 900)
-    assert is_red(result.getpixel((600, 10)))
-    assert is_bluish(result.getpixel((600, 890)))
+    assert is_red(framed.getpixel((600, 10)))
+    assert is_red(framed.getpixel((600, 890)))
+    assert is_red(framed.getpixel((5, 895)))
