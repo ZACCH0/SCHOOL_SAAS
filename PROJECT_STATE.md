@@ -2,7 +2,7 @@
 
 Single source of truth for where the project stands. Rules for updating it are in `AGENTS.md` section 9.
 
-**Last updated:** 2026-12-17 (T21 complete: owner verified T21b gallery, T21c news and T21d admissions page in the browser — "all check well". T21a-T21d are DONE (verified). Gallery remake command cleanup: it now skips every stored picture already 1200×900 instead of guessing old blurred borders (which over-cropped pk6/pk12); those two local rows were restored from their originals and all 12 local pictures visually checked. Suite **852 passed**; only the owner's `templates/accounts/login.html` edit remains uncommitted and untouched. T18 items 2-4 still blocked by the owner's network, which cannot reach `*.onrender.com`)
+**Last updated:** 2026-12-17 (T21 complete: owner verified T21b gallery, T21c news and T21d admissions page in the browser — "all check well". T21a-T21d are DONE (verified). Gallery remake command cleanup: it now skips every stored picture already 1200×900 instead of guessing old blurred borders (which over-cropped pk6/pk12); those two local rows were restored from their originals and all 12 local pictures visually checked. Suite **852 passed**; the owner's `templates/accounts/login.html` whitespace tidy is now committed (`4d85855`) and the working tree is clean. T18 items 2-4 still blocked by the owner's network, which cannot reach `*.onrender.com`)
 **Current phase:** Modules 1-4 hard complete. Agreed order 2026-11-12: T17 (verified) → T18 deploy → T20 profile photos → T21 public school pages → final UI pass; Analytics stays optional (owner decides later).
 **Current task:** **T21 COMPLETE — DONE (verified by owner 2026-12-17): T21a, T21b, T21c, T21d all verified in the browser ("all check well").** T21a public page foundation + Website settings (commit `5553a80`, migration `schools.0004`); T21b gallery manager (`/website/gallery/`) + public gallery (`/schools/<slug>/gallery/`) with uniform 4:3 tiles and photo viewer (commit `85cf09f`, migration `website.0001`); T21c news (`NewsPost`, migration `website.0002`, manager `/website/news/`, public `/schools/<slug>/news/`, home "Latest news") and T21d public admissions info page (`/schools/<slug>/admissions/`, `School.admissions_text`, migration `schools.0005`, commit `ebfde5b`). Gallery framing was reworked on 2026-12-17 into a solid edge-to-edge 1200×900 4:3 crop (top-biased centre), with EXIF rotation and the `remake_gallery_photos` command (commit `bf28e4d`; command later simplified to skip any picture already 1200×900). **852 passed.**
 
@@ -12,12 +12,11 @@ Single source of truth for where the project stands. Rules for updating it are i
 
 **Nothing is half-finished.** T21 (T21a, T21b, T21c, T21d) is complete, tested, committed and **verified by the owner in the browser on 2026-12-17**. Migrations `schools.0004`, `schools.0005`, `website.0001` and `website.0002` are applied in the local dev database; the next Render deploy applies them automatically.
 
-1. **Uncommitted working-tree file** (owner decision / not touched this session):
-   - `templates/accounts/login.html` — the owner's own UI edit.
+1. **Working tree is clean.** `templates/accounts/login.html` (the owner's whitespace tidy) was committed as `4d85855`; the gallery remake cleanup is in `5a79d6c` + docs `b383a0f`.
 
 2. **Next build task:** final UI pass (T19 remainder / palette pass and canvases). T18 items 2-4 stay blocked until a network can reach `*.onrender.com`.
 
-3. **State to trust:** `852 passed`, `manage.py check` clean, `makemigrations --check` no changes, CSS rebuilt. Branch `main`, **27 commits ahead of `origin/main` — nothing pushed yet.**
+3. **State to trust:** `852 passed`, `manage.py check` clean, `makemigrations --check` no changes, CSS rebuilt. Branch `main`, **29 commits ahead of `origin/main` — nothing pushed yet.**
 
 Live-site steps are in "Next task" above and in `DEPLOY.md` §8.
 
@@ -67,6 +66,12 @@ Statuses: `TODO`, `IN PROGRESS`, `DONE (unverified)`, `DONE (verified)`.
 | P3 | Parent portal step 3: report card HTML + PDF for linked parents | DONE (verified) | Owner opened/downloaded the PDF from the portal; label size fixed on their feedback. 20 portal tests; 376 passed |
 
 ## Task log (newest first)
+
+### Owner login template tidy committed (2026-12-17, docs only)
+- **Owner's edit:** `templates/accounts/login.html` — removed two blank lines after `{% extends %}` and `{% block title %}` (whitespace only)
+- **Checks:** `manage.py check` clean; `apps/accounts` tests **91 passed**. No migrations, no CSS change
+- **Commit:** `4d85855 chore: tidy login template spacing`
+- **Working tree:** clean
 
 ### Gallery remake command: skip photos already 1200×900; restore local pk6/pk12 (2026-12-17, 852 passed)
 - **Why:** the first solid-crop pass detected old blurred borders by seams and re-cropped 12 already-correct pictures; two local rows were damaged — **pk6** (`e0dbec02...jpg`, assembly hall) became all blur and **pk12** (`c32397e4...jpg`, six pupils at the railing) became an over-zoomed close-up of two faces
