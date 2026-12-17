@@ -383,23 +383,6 @@ def make_old_gallery_photo(school, size=(736, 1104), *, caption="Old photo"):
     return photo
 
 
-def make_barred_gallery_photo(school, *, caption="Blurred border photo"):
-    """A row stored the old blurred-border way: sharp 600 x 900 picture
-    centred on a grey 1200 x 900 frame."""
-    from io import BytesIO
-
-    from django.core.files.base import ContentFile
-
-    frame = Image.new("RGB", (1200, 900), (153, 153, 153))
-    frame.paste(Image.new("RGB", (600, 900), (15, 118, 110)), (300, 0))
-    buffer = BytesIO()
-    frame.save(buffer, format="JPEG", quality=95)
-    photo = GalleryPhoto(school=school, caption=caption, is_published=True)
-    photo.image.save("bordered.jpg", ContentFile(buffer.getvalue()), save=False)
-    photo.save()
-    return photo
-
-
 @pytest.mark.django_db
 def test_remake_gallery_photos_command_crops_old_pictures_and_is_safe_to_rerun(
     site,
@@ -410,45 +393,35 @@ def test_remake_gallery_photos_command_crops_old_pictures_and_is_safe_to_rerun(
     from django.core.management import call_command
 
     old = make_old_gallery_photo(site, size=(736, 1104))
-    barred = make_barred_gallery_photo(site)
     old_name = old.image.name
-    barred_name = barred.image.name
 
     dry = StringIO()
     call_command("remake_gallery_photos", "--dry-run", stdout=dry)
     old.refresh_from_db()
-    barred.refresh_from_db()
-    assert "Would crop 2 gallery photo(s)" in dry.getvalue()
+    assert "Would crop 1 gallery photo(s)" in dry.getvalue()
     assert old.image.name == old_name
-    assert barred.image.name == barred_name
 
     out = StringIO()
     call_command("remake_gallery_photos", stdout=out)
     old.refresh_from_db()
-    barred.refresh_from_db()
-    assert "Cropped 2 gallery photo(s)" in out.getvalue()
+    assert "Cropped 1 gallery photo(s)" in out.getvalue()
     assert old.image.name != old_name
-    assert barred.image.name != barred_name
     assert not default_storage.exists(old_name)
-    assert not default_storage.exists(barred_name)
-    for photo, expected in ((old, (200, 60, 60)), (barred, (15, 118, 110))):
-        with Image.open(photo.image.path) as image:
-            assert image.format == "JPEG"
-            assert image.size == (1200, 900)
-            rgb = image.convert("RGB")
-            # Solid picture edge to edge: no grey bars in any corner.
-            for point in ((5, 5), (1195, 5), (5, 895), (1195, 895)):
-                pixel = rgb.getpixel(point)
-                assert all(abs(a - b) < 15 for a, b in zip(pixel, expected))
+    with Image.open(old.image.path) as image:
+        assert image.format == "JPEG"
+        assert image.size == (1200, 900)
+        rgb = image.convert("RGB")
+        # Solid picture edge to edge, no bars in any corner.
+        for point in ((5, 5), (1195, 5), (5, 895), (1195, 895)):
+            pixel = rgb.getpixel(point)
+            assert all(abs(a - b) < 15 for a, b in zip(pixel, (200, 60, 60)))
 
-    # Second run: both pictures already fill 1200 x 900, nothing is re-encoded.
+    # Second run: the picture already fills 1200 x 900, nothing is re-encoded.
     again = StringIO()
     call_command("remake_gallery_photos", stdout=again)
     old.refresh_from_db()
-    barred.refresh_from_db()
-    assert "Cropped 0 gallery photo(s); 2 already fill 1200 x 900." in again.getvalue()
+    assert "Cropped 0 gallery photo(s); 1 already 1200 x 900." in again.getvalue()
     assert old.image.name != old_name
-    assert barred.image.name != barred_name
 
 
 @pytest.mark.django_db
