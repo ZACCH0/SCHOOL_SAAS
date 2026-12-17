@@ -16,7 +16,7 @@ Single source of truth for where the project stands. Rules for updating it are i
 
 2. **Next build task:** final UI pass (T19 remainder / palette pass and canvases). T18 items 2-4 stay blocked until a network can reach `*.onrender.com`.
 
-3. **State to trust:** `852 passed`, `manage.py check` clean, `makemigrations --check` no changes, CSS rebuilt. Branch `main`, **29 commits ahead of `origin/main` — nothing pushed yet.**
+3. **State to trust:** `852 passed`, `manage.py check` clean, `makemigrations --check` no changes, CSS rebuilt. Branch `main` **pushed to `origin/main` on 2026-12-17** (`7181fe9`); H6 GitHub Actions run pending/check the Actions tab.
 
 Live-site steps are in "Next task" above and in `DEPLOY.md` §8.
 
