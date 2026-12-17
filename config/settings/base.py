@@ -8,6 +8,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 SECRET_KEY = config("SECRET_KEY")
 DEBUG = config("DEBUG", default=False, cast=bool)
 ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="", cast=Csv())
+# Public school pages: `<slug>.<PUBLIC_BASE_DOMAIN>` serves that school's
+# public site (e.g. fivestar.skulmark.com). Empty until a custom domain exists;
+# `/schools/<slug>/` works on any host without it.
+PUBLIC_BASE_DOMAIN = config("PUBLIC_BASE_DOMAIN", default="")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -35,6 +39,7 @@ INSTALLED_APPS = [
     "apps.announcements",
     "apps.timetable",
     "apps.documents",
+    "apps.website",
     "rest_framework",
     "rest_framework.authtoken",
     "apps.api",
@@ -48,6 +53,7 @@ MIDDLEWARE = [
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "apps.website.middleware.PublicSubdomainMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "apps.accounts.middleware.ForcePasswordChangeMiddleware",

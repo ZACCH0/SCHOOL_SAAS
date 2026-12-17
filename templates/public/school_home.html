@@ -1,0 +1,179 @@
+{% extends "public/base.html" %}
+
+{% block title %}{{ school.name }}{% endblock %}
+
+{% block meta %}
+  <meta name="description" content="{{ school.tagline|default:school.motto|default:school.name }}">
+{% endblock %}
+
+{% block header %}
+  <header class="sticky top-0 z-30 border-b border-line bg-white">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <a href="{% url 'public:home' school.slug %}" class="flex min-w-0 items-center gap-3">
+        <span aria-hidden="true" class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-base font-bold text-brand-700 ring-1 ring-line">{{ school.name|slice:":1"|upper }}</span>
+        <span class="truncate text-base font-bold text-brand-700">{{ school.name }}</span>
+      </a>
+      <nav aria-label="School" class="flex flex-wrap items-center gap-1 text-sm font-semibold text-slate-600">
+        {% if school.about or school.about_photo %}
+          <a href="#about" class="inline-flex h-11 items-center rounded-lg px-3 hover:bg-slate-100">About</a>
+        {% endif %}
+        {% if programmes %}
+          <a href="#programmes" class="inline-flex h-11 items-center rounded-lg px-3 hover:bg-slate-100">Programmes</a>
+        {% endif %}
+        {% if has_contact %}
+          <a href="#contact" class="inline-flex h-11 items-center rounded-lg px-3 hover:bg-slate-100">Contact</a>
+        {% endif %}
+      </nav>
+      <div class="flex items-center gap-2">
+        <a href="{% url 'accounts:login' %}" class="inline-flex h-11 items-center rounded-lg border border-brand-600 px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50">Parent login</a>
+        <a href="#admissions" class="inline-flex h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">Apply now</a>
+      </div>
+    </div>
+  </header>
+{% endblock %}
+
+{% block content %}
+  {# ----- Hero ----- #}
+  <section class="bg-brand-700 text-white">
+    <div class="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-2 md:items-center md:py-16">
+      <div>
+        {% if school.motto %}
+          <p class="text-sm font-semibold uppercase tracking-wide text-brand-50">{{ school.motto }}</p>
+        {% endif %}
+        <h1 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{{ school.headline|default:school.name }}</h1>
+        <p class="mt-4 text-base text-brand-50">
+          {% if school.tagline %}
+            {{ school.tagline }}
+          {% else %}
+            {{ school.get_school_type_display }}{% if school.town %} school in {{ school.town }}{% if school.state %}, {{ school.state }}{% endif %}{% elif school.state %} school in {{ school.state }}{% endif %}.
+          {% endif %}
+        </p>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <a href="#admissions" class="inline-flex h-11 items-center rounded-lg bg-white px-5 text-sm font-semibold text-brand-700 hover:bg-brand-50">Apply for admission</a>
+          {% if has_contact %}
+            <a href="#contact" class="inline-flex h-11 items-center rounded-lg border border-white/70 px-5 text-sm font-semibold text-white hover:bg-white/10">Take a tour</a>
+          {% endif %}
+        </div>
+      </div>
+      {% if school.hero_photo %}
+        <img src="{{ school.hero_photo.url }}" alt="{{ school.name }}"
+             class="h-56 w-full rounded-2xl object-cover ring-1 ring-white/20 sm:h-72 md:h-80">
+      {% endif %}
+    </div>
+  </section>
+
+  {# ----- Real numbers from the school's own records ----- #}
+  <section class="mx-auto max-w-6xl px-4 py-8" aria-label="School at a glance">
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div class="rounded-2xl bg-white p-5 text-center shadow-sm ring-1 ring-line">
+        <p class="text-2xl font-bold text-brand-700">{{ stats.students }}</p>
+        <p class="mt-1 text-sm text-slate-600">Students</p>
+      </div>
+      <div class="rounded-2xl bg-white p-5 text-center shadow-sm ring-1 ring-line">
+        <p class="text-2xl font-bold text-brand-700">{{ stats.teachers }}</p>
+        <p class="mt-1 text-sm text-slate-600">Teachers</p>
+      </div>
+      {% if school.founded_year %}
+        <div class="rounded-2xl bg-white p-5 text-center shadow-sm ring-1 ring-line">
+          <p class="text-2xl font-bold text-brand-700">{{ school.founded_year }}</p>
+          <p class="mt-1 text-sm text-slate-600">Founded</p>
+        </div>
+      {% endif %}
+      <div class="rounded-2xl bg-white p-5 text-center shadow-sm ring-1 ring-line">
+        <p class="text-2xl font-bold text-brand-700">{{ stats.classes }}</p>
+        <p class="mt-1 text-sm text-slate-600">Classes</p>
+      </div>
+    </div>
+  </section>
+
+  {# ----- About ----- #}
+  {% if school.about or school.about_photo %}
+    <section id="about" class="bg-white py-12">
+      <div class="mx-auto grid max-w-6xl gap-8 px-4 md:grid-cols-2 md:items-center">
+        {% if school.about_photo %}
+          <img src="{{ school.about_photo.url }}" alt="{{ school.name }}"
+               class="h-64 w-full rounded-2xl object-cover ring-1 ring-line">
+        {% endif %}
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight">About {{ school.name }}</h2>
+          {% if school.about %}
+            <div class="mt-4 text-slate-600">{{ school.about|linebreaks }}</div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  {# ----- Programmes: the levels and classes the school has configured ----- #}
+  {% if programmes %}
+    <section id="programmes" class="mx-auto max-w-6xl px-4 py-12">
+      <h2 class="text-2xl font-bold tracking-tight">Programmes</h2>
+      <div class="mt-6 grid gap-4 md:grid-cols-3">
+        {% for programme in programmes %}
+          <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-line">
+            <h3 class="text-lg font-bold">{{ programme.name }}</h3>
+            <p class="mt-1 text-sm text-slate-600">{{ programme.classes_label }}</p>
+            {% if programme.admissions_open %}
+              <span class="mt-3 inline-flex rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-ok">Admissions open</span>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  {# ----- Admissions band ----- #}
+  <section id="admissions" class="bg-brand-50 py-10">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4">
+      <div>
+        {% if current_session %}
+          <h2 class="text-2xl font-bold tracking-tight text-brand-700">Admissions are open for {{ current_session.name }}</h2>
+          <p class="mt-1 text-sm text-slate-600">Call or visit the school office to apply{% if school.phone %} on {{ school.phone }}{% endif %}.</p>
+        {% else %}
+          <h2 class="text-2xl font-bold tracking-tight text-brand-700">Admissions</h2>
+          <p class="mt-1 text-sm text-slate-600">Contact the school office to ask about admission.</p>
+        {% endif %}
+      </div>
+      {% if has_contact %}
+        <a href="#contact" class="inline-flex h-11 items-center rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700">Apply for admission</a>
+      {% endif %}
+    </div>
+  </section>
+
+  {# ----- Contact ----- #}
+  {% if has_contact %}
+    <section id="contact" class="mx-auto max-w-6xl px-4 py-12">
+      <h2 class="text-2xl font-bold tracking-tight">Contact</h2>
+      <div class="mt-6 max-w-xl rounded-2xl bg-white p-6 shadow-sm ring-1 ring-line">
+        <dl class="space-y-4 text-sm">
+          {% if school.address %}
+            <div>
+              <dt class="font-semibold">Address</dt>
+              <dd class="mt-1 text-slate-600">{{ school.address|linebreaksbr }}</dd>
+            </div>
+          {% endif %}
+          {% if school.phone %}
+            <div>
+              <dt class="font-semibold">Phone</dt>
+              <dd class="mt-1"><a href="tel:{{ school.phone }}" class="font-semibold text-brand-700 hover:underline">{{ school.phone }}</a></dd>
+            </div>
+          {% endif %}
+          {% if school.email %}
+            <div>
+              <dt class="font-semibold">Email</dt>
+              <dd class="mt-1"><a href="mailto:{{ school.email }}" class="font-semibold text-brand-700 hover:underline">{{ school.email }}</a></dd>
+            </div>
+          {% endif %}
+        </dl>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}
+
+{% block footer %}
+  <footer class="border-t border-line bg-white py-6">
+    <p class="mx-auto max-w-6xl px-4 text-center text-sm text-slate-600">
+      {{ school.name }} &middot; Powered by Skulmark
+    </p>
+  </footer>
+{% endblock %}

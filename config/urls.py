@@ -19,6 +19,8 @@ urlpatterns = [
     path("timetable/", include("apps.timetable.urls")),
     path("audit/", include("apps.audit.urls")),
     path("documents/", include("apps.documents.urls")),
+    path("website/", include("apps.website.urls")),
+    path("schools/<slug:slug>/", include("apps.website.public_urls")),
     path("portal/", include("apps.portal.urls")),
     path("api/v1/", include("apps.api.urls")),
     path("", include("apps.core.urls")),

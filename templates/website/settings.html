@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}School website{% endblock %}
+
+{% block content %}
+  {% include "components/page_header.html" with title="School website" crumb="Website" subtitle="What families see on your public home page. Empty sections are hidden." action_url=public_url action_label="View public page" %}
+
+  {% if school.hero_photo or school.about_photo %}
+    <section class="mb-6 flex max-w-2xl flex-wrap gap-4" aria-label="Current website pictures">
+      {% if school.hero_photo %}
+        <figure class="w-56">
+          <img src="{{ school.hero_photo.url }}" alt="Current hero picture" class="h-32 w-full rounded-xl object-cover ring-1 ring-line">
+          <figcaption class="mt-1 text-xs text-slate-500">Hero picture (top of the page)</figcaption>
+        </figure>
+      {% endif %}
+      {% if school.about_photo %}
+        <figure class="w-56">
+          <img src="{{ school.about_photo.url }}" alt="Current About picture" class="h-32 w-full rounded-xl object-cover ring-1 ring-line">
+          <figcaption class="mt-1 text-xs text-slate-500">About picture</figcaption>
+        </figure>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" class="max-w-2xl space-y-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-line">
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}
+      <p class="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">{{ error }}</p>
+    {% endfor %}
+    {% for field in form %}
+      {% include "components/form_field.html" with field=field %}
+    {% endfor %}
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" class="inline-flex h-11 items-center rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700">Save changes</button>
+      <a href="{% url 'core:dashboard' %}" class="inline-flex h-11 items-center rounded-lg border border-slate-300 px-5 text-sm font-semibold text-brand-700 hover:bg-slate-50">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

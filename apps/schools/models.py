@@ -1,6 +1,13 @@
 from django.core.exceptions import ValidationError
 from django.conf import settings
 from django.db import models
+
+from apps.core.photos import (
+    school_about_photo_path,
+    school_hero_photo_path,
+    validate_photo_size,
+)
+
 # Create your models here.
 
 class School(models.Model):
@@ -30,6 +37,22 @@ class School(models.Model):
     lga = models.CharField(max_length=60, blank=True)
     town = models.CharField(max_length=60, blank=True)
     is_active = models.BooleanField(default=True)
+    # The school's public home page (apps.website). Every field is optional:
+    # the page hides a section the school has not filled in yet.
+    headline = models.CharField(max_length=200, blank=True)
+    tagline = models.CharField(max_length=255, blank=True)
+    about = models.TextField(blank=True)
+    founded_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    hero_photo = models.ImageField(
+        upload_to=school_hero_photo_path,
+        blank=True,
+        validators=[validate_photo_size],
+    )
+    about_photo = models.ImageField(
+        upload_to=school_about_photo_path,
+        blank=True,
+        validators=[validate_photo_size],
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
