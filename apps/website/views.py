@@ -5,11 +5,23 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_safe
 
+from apps.academics.selectors import current_session
+from apps.schools.lookups import get_for_school_or_404
 from apps.schools.permissions import MANAGE_STRUCTURE_ROLES, role_required
 
-from .forms import WebsiteSettingsForm
-from .selectors import public_home_context, public_school
-from .services import update_website_settings
+from .forms import GalleryPhotoForm, WebsiteSettingsForm
+from .models import GalleryPhoto
+from .selectors import (
+    public_gallery,
+    public_home_context,
+    public_programmes,
+    public_school,
+)
+from .services import (
+    add_gallery_photos,
+    update_gallery_photo,
+    update_website_settings,
+)
 
 manager_only = role_required(*MANAGE_STRUCTURE_ROLES)
 
@@ -26,6 +38,27 @@ def school_home(request, slug):
     if school is None:
         raise Http404("No such school.")
     return render(request, "public/school_home.html", public_home_context(school))
+
+
+@require_safe
+def public_gallery_page(request, slug):
+    """Every published gallery picture of one active school."""
+    school = public_school(slug)
+    if school is None:
+        raise Http404("No such school.")
+    photos = list(public_gallery(school))
+    session = current_session(school)
+    return render(
+        request,
+        "public/gallery.html",
+        {
+            "school": school,
+            "photos": photos,
+            "has_gallery": bool(photos),
+            "has_contact": bool(school.address or school.phone or school.email),
+            "programmes": public_programmes(school, bool(session)),
+        },
+    )
 
 
 @manager_only
@@ -61,4 +94,57 @@ def settings_page(request):
             "school": school,
             "public_url": reverse("public:home", args=[school.slug]),
         },
+    )
+
+
+@manager_only
+def gallery_page(request):
+    """Owner/admin: upload gallery pictures and see which ones are published."""
+    school = request.school
+    if request.method == "POST":
+        try:
+            created = add_gallery_photos(
+                request, request.FILES.getlist("photos")
+            )
+        except ValidationError as exc:
+            for message in exc.messages:
+                messages.error(request, message)
+        else:
+            if len(created) == 1:
+                messages.success(request, "Photo added.")
+            else:
+                messages.success(request, f"{len(created)} photos added.")
+            return redirect("website:gallery")
+    photos = list(GalleryPhoto.objects.for_school(school))
+    return render(
+        request,
+        "website/gallery.html",
+        {
+            "photos": photos,
+            "public_url": reverse("public:home", args=[school.slug]),
+        },
+    )
+
+
+@manager_only
+def gallery_edit(request, pk):
+    """Owner/admin: change one gallery picture's caption or published state."""
+    photo = get_for_school_or_404(GalleryPhoto, request, pk=pk)
+    initial = {"caption": photo.caption, "is_published": photo.is_published}
+    form = GalleryPhotoForm(request.POST or None, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        changes = update_gallery_photo(
+            request,
+            photo,
+            caption=data["caption"],
+            is_published=data["is_published"],
+        )
+        if changes:
+            messages.success(request, "Photo updated.")
+        else:
+            messages.info(request, "Nothing changed.")
+        return redirect("website:gallery")
+    return render(
+        request, "website/gallery_edit.html", {"form": form, "photo": photo}
     )

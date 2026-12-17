@@ -7,29 +7,7 @@
 {% endblock %}
 
 {% block header %}
-  <header class="sticky top-0 z-30 border-b border-line bg-white">
-    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-      <a href="{% url 'public:home' school.slug %}" class="flex min-w-0 items-center gap-3">
-        <span aria-hidden="true" class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-base font-bold text-brand-700 ring-1 ring-line">{{ school.name|slice:":1"|upper }}</span>
-        <span class="truncate text-base font-bold text-brand-700">{{ school.name }}</span>
-      </a>
-      <nav aria-label="School" class="flex flex-wrap items-center gap-1 text-sm font-semibold text-slate-600">
-        {% if school.about or school.about_photo %}
-          <a href="#about" class="inline-flex h-11 items-center rounded-lg px-3 hover:bg-slate-100">About</a>
-        {% endif %}
-        {% if programmes %}
-          <a href="#programmes" class="inline-flex h-11 items-center rounded-lg px-3 hover:bg-slate-100">Programmes</a>
-        {% endif %}
-        {% if has_contact %}
-          <a href="#contact" class="inline-flex h-11 items-center rounded-lg px-3 hover:bg-slate-100">Contact</a>
-        {% endif %}
-      </nav>
-      <div class="flex items-center gap-2">
-        <a href="{% url 'accounts:login' %}" class="inline-flex h-11 items-center rounded-lg border border-brand-600 px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50">Parent login</a>
-        <a href="#admissions" class="inline-flex h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">Apply now</a>
-      </div>
-    </div>
-  </header>
+  {% include "public/_header.html" %}
 {% endblock %}
 
 {% block content %}
@@ -118,6 +96,27 @@
             {% endif %}
           </div>
         {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  {# ----- Life at school: published gallery pictures ----- #}
+  {% if has_gallery %}
+    <section id="gallery" class="bg-white py-12">
+      <div class="mx-auto max-w-6xl px-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-2xl font-bold tracking-tight">Life at school</h2>
+          <a href="{% url 'public:gallery' school.slug %}" class="inline-flex h-11 items-center rounded-lg border border-brand-600 px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50">View full gallery</a>
+        </div>
+        <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {% for photo in gallery %}
+            <figure>
+              <img src="{{ photo.image.url }}" alt="{{ photo.caption|default:'Life at school' }}" class="aspect-[4/3] w-full rounded-2xl object-cover ring-1 ring-line">
+              {% if photo.caption %}<figcaption class="mt-2 text-sm text-slate-600">{{ photo.caption }}</figcaption>{% endif %}
+            </figure>
+          {% endfor %}
+        </div>
+        <p class="mt-4 text-xs text-slate-500">Photos shown only with the permission of parents and guardians.</p>
       </div>
     </section>
   {% endif %}

@@ -13,6 +13,9 @@ from django.db import transaction
 from apps.audit.services import record
 from apps.core.photos import WEBSITE_PHOTO_MAX_SIDE, read_photo
 from apps.schools.permissions import MANAGE_STRUCTURE_ROLES, require_role
+from apps.schools.service_helpers import ensure_owned
+
+from .models import GalleryPhoto
 
 TEXT_FIELDS = (
     "headline", "tagline", "about", "founded_year",
@@ -65,4 +68,71 @@ def update_website_settings(request, *, fields, hero_photo=None, about_photo=Non
         return []
     school.save()
     record(request, "website.settings_updated", target=school, fields=changes)
+    return changes
+
+
+@transaction.atomic
+def add_gallery_photos(request, uploads, *, caption=""):
+    """Add one or more pictures to request.school's public gallery.
+
+    Every file is checked before any is stored, so one bad file in a batch
+    leaves the gallery untouched. Returns the created GalleryPhoto rows.
+    """
+    require_role(request, MANAGE_STRUCTURE_ROLES)
+    school = request.school
+    if school is None:
+        raise PermissionDenied
+
+    uploads = [upload for upload in (uploads or []) if upload is not None]
+    if not uploads:
+        raise ValidationError("Choose at least one photo first.")
+
+    prepared = []
+    for upload in uploads:
+        label = getattr(upload, "name", "") or "Photo"
+        prepared.append(_photo_content(upload, label))
+
+    caption = (caption or "").strip()
+    created = []
+    for content in prepared:
+        photo = GalleryPhoto(school=school, caption=caption, is_published=True)
+        photo.image.save("gallery.jpg", content, save=False)
+        photo.save()
+        created.append(photo)
+
+    record(
+        request,
+        "website.gallery_photos_added",
+        target=school,
+        count=len(created),
+        photo_ids=[photo.pk for photo in created],
+    )
+    return created
+
+
+@transaction.atomic
+def update_gallery_photo(request, photo, *, caption, is_published):
+    """Change a gallery picture's caption or whether the public page shows it.
+
+    Returns the list of fields that actually changed (empty when nothing did).
+    """
+    require_role(request, MANAGE_STRUCTURE_ROLES)
+    ensure_owned(request, photo)
+
+    caption = (caption or "").strip()
+    is_published = bool(is_published)
+    changes = []
+    if photo.caption != caption:
+        photo.caption = caption
+        changes.append("caption")
+    if photo.is_published != is_published:
+        photo.is_published = is_published
+        changes.append("is_published")
+
+    if not changes:
+        return []
+    photo.save()
+    record(
+        request, "website.gallery_photo_updated", target=photo, fields=changes
+    )
     return changes

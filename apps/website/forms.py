@@ -56,3 +56,17 @@ class WebsiteSettingsForm(forms.Form):
         if year is not None and year > date.today().year:
             raise ValidationError("The founding year cannot be in the future.")
         return year
+
+
+class GalleryPhotoForm(forms.Form):
+    caption = forms.CharField(
+        max_length=200, required=False,
+        help_text=(
+            "Short description under the picture. Do not put children's names "
+            "in captions."
+        ),
+    )
+    is_published = forms.BooleanField(
+        required=False, label="Show on the public website",
+        help_text="Untick to hide the picture from visitors. It stays here.",
+    )

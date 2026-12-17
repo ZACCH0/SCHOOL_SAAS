@@ -1,0 +1,48 @@
+{% extends "public/base.html" %}
+
+{% block title %}Gallery — {{ school.name }}{% endblock %}
+
+{% block meta %}
+  <meta name="description" content="Life at {{ school.name }}">
+{% endblock %}
+
+{% block header %}
+  {% include "public/_header.html" %}
+{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-6xl px-4 py-10">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <p class="text-sm font-semibold text-brand-700">{{ school.name }}</p>
+        <h1 class="mt-1 text-3xl font-bold tracking-tight">Life at school</h1>
+      </div>
+      <a href="{% url 'public:home' school.slug %}" class="inline-flex h-11 items-center rounded-lg border border-brand-600 px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50">Back to home</a>
+    </div>
+
+    {% if photos %}
+      <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {% for photo in photos %}
+          <figure>
+            <img src="{{ photo.image.url }}" alt="{{ photo.caption|default:'Life at school' }}" class="aspect-[4/3] w-full rounded-2xl object-cover ring-1 ring-line">
+            {% if photo.caption %}<figcaption class="mt-2 text-sm text-slate-600">{{ photo.caption }}</figcaption>{% endif %}
+          </figure>
+        {% endfor %}
+      </div>
+      <p class="mt-6 text-xs text-slate-500">Photos shown only with the permission of parents and guardians.</p>
+    {% else %}
+      <div class="mt-8 rounded-2xl bg-white p-10 text-center shadow-sm ring-1 ring-line">
+        <h2 class="text-lg font-bold">No photos yet</h2>
+        <p class="mx-auto mt-2 max-w-md text-slate-600">{{ school.name }} has not published any gallery photos yet. Please check back later.</p>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}
+
+{% block footer %}
+  <footer class="border-t border-line bg-white py-6">
+    <p class="mx-auto max-w-6xl px-4 text-center text-sm text-slate-600">
+      {{ school.name }} &middot; Powered by Skulmark
+    </p>
+  </footer>
+{% endblock %}

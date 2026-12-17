@@ -9,6 +9,11 @@ from apps.classes.models import Level, SchoolClass
 from apps.schools.models import Membership, School
 from apps.students.models import Student
 
+from .models import GalleryPhoto
+
+# The home page shows a preview; the full gallery page lists every picture.
+GALLERY_HOME_LIMIT = 6
+
 
 def public_school(slug):
     """The active school whose public page lives at this slug, or None."""
@@ -61,13 +66,21 @@ def public_programmes(school, admissions_open):
     return programmes
 
 
+def public_gallery(school):
+    """Published gallery pictures of this school, newest first."""
+    return GalleryPhoto.objects.for_school(school).filter(is_published=True)
+
+
 def public_home_context(school):
     """Everything the public home page shows, read from real school data."""
     session = current_session(school)
+    gallery = list(public_gallery(school)[:GALLERY_HOME_LIMIT])
     return {
         "school": school,
         "stats": public_stats(school),
         "programmes": public_programmes(school, bool(session)),
         "current_session": session,
         "has_contact": bool(school.address or school.phone or school.email),
+        "gallery": gallery,
+        "has_gallery": bool(gallery),
     }

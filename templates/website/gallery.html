@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Website gallery{% endblock %}
+
+{% block content %}
+  {% include "components/page_header.html" with title="Website gallery" crumb="Website" subtitle="Photos on your public home page. Hidden photos stay here but are not published." action_url="#upload" action_label="Upload photos" %}
+
+  <div class="mb-6 flex flex-wrap gap-2 text-sm font-semibold">
+    <a href="{% url 'website:settings' %}" class="inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-brand-700 hover:bg-slate-50">Page settings</a>
+    <a href="{{ public_url }}" class="inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-brand-700 hover:bg-slate-50">View public page</a>
+  </div>
+
+  <form id="upload" method="post" enctype="multipart/form-data" class="mb-6 rounded-2xl border-2 border-dashed border-line bg-white p-6">
+    {% csrf_token %}
+    <label for="id_photos" class="block text-sm font-semibold">Drop photos here or choose files</label>
+    <input id="id_photos" type="file" name="photos" multiple accept="image/jpeg,image/png,image/webp" class="mt-2 block w-full text-sm text-slate-600">
+    <p class="mt-1 text-xs text-slate-500">JPG, PNG or WebP, up to 2 MB each. Pictures are shrunk to at most 1600 px on the longest side.</p>
+    <button type="submit" class="mt-4 inline-flex h-11 items-center rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700">Upload photos</button>
+  </form>
+
+  <p class="mb-6 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">Only publish photos of children when their parents have given permission. Do not put children's names in captions.</p>
+
+  {% if photos %}
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {% for photo in photos %}
+        <article class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-line">
+          <img src="{{ photo.image.url }}" alt="{{ photo.caption|default:'Gallery photo' }}" class="aspect-[4/3] w-full object-cover">
+          <div class="flex items-center justify-between gap-2 px-4 py-3">
+            {% if photo.is_published %}
+              {% include "components/status_chip.html" with label="On website" kind="ok" %}
+            {% else %}
+              {% include "components/status_chip.html" with label="Hidden" kind="neutral" %}
+            {% endif %}
+            <a href="{% url 'website:gallery_edit' photo.pk %}" class="inline-flex h-11 items-center text-sm font-semibold text-brand-700 hover:underline">Edit</a>
+          </div>
+          {% if photo.caption %}<p class="px-4 pb-3 text-sm text-slate-600">{{ photo.caption }}</p>{% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    {% include "components/empty_state.html" with title="No gallery photos yet" text="Upload photos of school life — sports day, assemblies, projects. They appear on your public page as soon as you upload them." %}
+  {% endif %}
+{% endblock %}

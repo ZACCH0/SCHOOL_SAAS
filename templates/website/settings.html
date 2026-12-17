@@ -5,6 +5,10 @@
 {% block content %}
   {% include "components/page_header.html" with title="School website" crumb="Website" subtitle="What families see on your public home page. Empty sections are hidden." action_url=public_url action_label="View public page" %}
 
+  <div class="mb-6 flex flex-wrap gap-2 text-sm font-semibold">
+    <a href="{% url 'website:gallery' %}" class="inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-brand-700 hover:bg-slate-50">Photo gallery</a>
+  </div>
+
   {% if school.hero_photo or school.about_photo %}
     <section class="mb-6 flex max-w-2xl flex-wrap gap-4" aria-label="Current website pictures">
       {% if school.hero_photo %}

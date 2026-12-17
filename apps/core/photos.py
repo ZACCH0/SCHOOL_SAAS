@@ -53,6 +53,10 @@ def school_about_photo_path(instance, filename):
     return _upload_path(filename, "website/about")
 
 
+def gallery_photo_path(instance, filename):
+    return _upload_path(filename, "website/gallery")
+
+
 def validate_photo_size(value):
     """Guards the admin and any future form: a huge file never reaches storage."""
     size = getattr(value, "size", 0)

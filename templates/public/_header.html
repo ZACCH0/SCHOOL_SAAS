@@ -1,0 +1,26 @@
+<header class="sticky top-0 z-30 border-b border-line bg-white">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+    <a href="{% url 'public:home' school.slug %}" class="flex min-w-0 items-center gap-3">
+      <span aria-hidden="true" class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-base font-bold text-brand-700 ring-1 ring-line">{{ school.name|slice:":1"|upper }}</span>
+      <span class="truncate text-base font-bold text-brand-700">{{ school.name }}</span>
+    </a>
+    <nav aria-label="School" class="flex flex-wrap items-center gap-1 text-sm font-semibold text-slate-600">
+      {% if school.about or school.about_photo %}
+        <a href="{% url 'public:home' school.slug %}#about" class="inline-flex h-11 items-center rounded-lg px-3 hover:bg-slate-100">About</a>
+      {% endif %}
+      {% if programmes %}
+        <a href="{% url 'public:home' school.slug %}#programmes" class="inline-flex h-11 items-center rounded-lg px-3 hover:bg-slate-100">Programmes</a>
+      {% endif %}
+      {% if has_gallery %}
+        <a href="{% url 'public:gallery' school.slug %}" class="inline-flex h-11 items-center rounded-lg px-3 hover:bg-slate-100">Gallery</a>
+      {% endif %}
+      {% if has_contact %}
+        <a href="{% url 'public:home' school.slug %}#contact" class="inline-flex h-11 items-center rounded-lg px-3 hover:bg-slate-100">Contact</a>
+      {% endif %}
+    </nav>
+    <div class="flex items-center gap-2">
+      <a href="{% url 'accounts:login' %}" class="inline-flex h-11 items-center rounded-lg border border-brand-600 px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50">Parent login</a>
+      <a href="{% url 'public:home' school.slug %}#admissions" class="inline-flex h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700">Apply now</a>
+    </div>
+  </div>
+</header>
