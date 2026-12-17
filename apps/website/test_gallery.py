@@ -138,6 +138,66 @@ def test_captions_are_escaped_on_both_public_pages(client, site):
 
 
 @pytest.mark.django_db
+def test_gallery_tiles_are_uniform_and_open_the_photo_viewer(client, site):
+    one = make_gallery_photo(site, caption="Sports day", name="one.jpg")
+    two = make_gallery_photo(site, caption="Assembly", name="two.jpg")
+
+    content = client.get(reverse("public:gallery", args=["alpha"])).content.decode()
+
+    # Every tile is the same 4:3 frame, cropped to fill (object-cover), and
+    # carries the full image + caption for the viewer.
+    assert content.count(" data-gallery-photo data-full=") == 2
+    assert content.count("aspect-[4/3]") == 2
+    assert content.count("object-cover") == 2
+    for photo in (one, two):
+        assert f'id="photo-{photo.pk}"' in content
+        assert f'href="{photo.image.url}"' in content
+        assert f'src="{photo.image.url}"' in content
+        assert f'data-caption="{photo.caption}"' in content
+    # A single dialog viewer with close / previous / next and a counter.
+    assert content.count('<dialog id="photo-viewer"') == 1
+    for element in ("viewer-image", "viewer-caption", "viewer-counter", "viewer-close", "viewer-prev", "viewer-next"):
+        assert f'id="{element}"' in content
+    assert "Select a photo to view it larger." in content
+    assert "2 photos from Alpha Model School." in content
+
+
+@pytest.mark.django_db
+def test_home_gallery_tiles_link_to_their_photo_in_the_gallery(client, site):
+    photo = make_gallery_photo(site, caption="Sports day")
+
+    content = client.get(reverse("public:home", args=["alpha"])).content.decode()
+
+    assert f'href="{reverse("public:gallery", args=["alpha"])}#photo-{photo.pk}"' in content
+    assert "aspect-[4/3]" in content
+    assert "object-cover" in content
+    assert 'loading="lazy"' in content
+    assert content.count("aspect-[4/3]") == 1
+    # The home preview has no viewer script; it sends visitors to the gallery.
+    assert 'id="photo-viewer"' not in content
+    assert content.count("data-gallery-photo") == 0
+
+
+@pytest.mark.django_db
+def test_empty_gallery_page_has_no_photo_viewer(client, site):
+    content = client.get(reverse("public:gallery", args=["alpha"])).content.decode()
+
+    assert "No photos yet" in content
+    assert 'id="photo-viewer"' not in content
+    assert "data-gallery-photo" not in content
+
+
+@pytest.mark.django_db
+def test_caption_quotes_stay_inside_the_data_attribute(client, site):
+    make_gallery_photo(site, caption='Say "cheese" & smile')
+
+    content = client.get(reverse("public:gallery", args=["alpha"])).content.decode()
+
+    assert 'data-caption="Say &quot;cheese&quot; &amp; smile"' in content
+    assert 'data-caption="Say "cheese"' not in content
+
+
+@pytest.mark.django_db
 def test_full_gallery_page_without_photos_says_so(client, site):
     response = client.get(reverse("public:gallery", args=["alpha"]))
     content = response.content.decode()

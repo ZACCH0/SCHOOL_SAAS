@@ -11,32 +11,129 @@
 {% endblock %}
 
 {% block content %}
-  <section class="mx-auto max-w-6xl px-4 py-10">
-    <div class="flex flex-wrap items-center justify-between gap-3">
+  <section class="border-b border-line bg-white">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-4 px-4 py-8 sm:py-10">
       <div>
         <p class="text-sm font-semibold text-brand-700">{{ school.name }}</p>
-        <h1 class="mt-1 text-3xl font-bold tracking-tight">Life at school</h1>
+        <h1 class="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Life at school</h1>
+        {% if photos %}
+          <p class="mt-2 text-sm text-slate-600">{{ photos|length }} photo{{ photos|length|pluralize }} from {{ school.name }}.</p>
+        {% endif %}
       </div>
       <a href="{% url 'public:home' school.slug %}" class="inline-flex h-11 items-center rounded-lg border border-brand-600 px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50">Back to home</a>
     </div>
+  </section>
 
+  <section class="mx-auto max-w-6xl px-4 py-8 sm:py-10">
     {% if photos %}
-      <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
         {% for photo in photos %}
-          <figure>
-            <img src="{{ photo.image.url }}" alt="{{ photo.caption|default:'Life at school' }}" class="aspect-[4/3] w-full rounded-2xl object-cover ring-1 ring-line">
-            {% if photo.caption %}<figcaption class="mt-2 text-sm text-slate-600">{{ photo.caption }}</figcaption>{% endif %}
-          </figure>
+          <a id="photo-{{ photo.pk }}" href="{{ photo.image.url }}" data-gallery-photo data-full="{{ photo.image.url }}" data-caption="{{ photo.caption }}"
+             class="group relative block overflow-hidden rounded-2xl bg-slate-100 shadow-sm ring-1 ring-line transition duration-300 hover:-translate-y-0.5 hover:shadow-md"
+             aria-label="View photo: {{ photo.caption|default:'Life at school' }}">
+            <img src="{{ photo.image.url }}" alt="{{ photo.caption|default:'Life at school' }}" loading="lazy" decoding="async"
+                 class="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]">
+            {% if photo.caption %}
+              <span class="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-slate-950/85 via-slate-950/35 to-transparent px-3 pb-3 pt-10 text-xs font-medium leading-snug text-white sm:text-sm">
+                <span class="line-clamp-2">{{ photo.caption }}</span>
+              </span>
+            {% endif %}
+          </a>
         {% endfor %}
       </div>
-      <p class="mt-6 text-xs text-slate-500">Photos shown only with the permission of parents and guardians.</p>
+      <p class="mt-6 text-xs text-slate-500">Photos shown only with the permission of parents and guardians. Select a photo to view it larger.</p>
     {% else %}
-      <div class="mt-8 rounded-2xl bg-white p-10 text-center shadow-sm ring-1 ring-line">
+      <div class="rounded-2xl bg-white p-10 text-center shadow-sm ring-1 ring-line">
         <h2 class="text-lg font-bold">No photos yet</h2>
         <p class="mx-auto mt-2 max-w-md text-slate-600">{{ school.name }} has not published any gallery photos yet. Please check back later.</p>
       </div>
     {% endif %}
   </section>
+
+  {% if photos %}
+    <dialog id="photo-viewer" aria-label="Photo viewer"
+            class="m-auto w-[min(96vw,72rem)] max-w-none overflow-hidden rounded-3xl bg-slate-950 p-0 text-white shadow-2xl backdrop:bg-slate-950/85">
+      <div class="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
+        <p id="viewer-counter" class="text-sm font-semibold text-white/70"></p>
+        <button type="button" id="viewer-close" aria-label="Close photo viewer"
+                class="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="h-5 w-5" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="relative flex items-center justify-center bg-slate-900">
+        <img id="viewer-image" alt="" class="max-h-[70vh] w-auto max-w-full object-contain">
+        <button type="button" id="viewer-prev" aria-label="Previous photo"
+                class="absolute left-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950/60 text-white hover:bg-slate-950/85 sm:left-3">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button type="button" id="viewer-next" aria-label="Next photo"
+                class="absolute right-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950/60 text-white hover:bg-slate-950/85 sm:right-3">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+      </div>
+      <div id="viewer-caption-wrap" class="px-5 py-4">
+        <p id="viewer-caption" class="text-sm leading-relaxed text-white/85"></p>
+      </div>
+    </dialog>
+
+    <script>
+      (function () {
+        var dialog = document.getElementById("photo-viewer");
+        var tiles = Array.prototype.slice.call(document.querySelectorAll("[data-gallery-photo]"));
+        if (!dialog || !tiles.length || typeof dialog.showModal !== "function") return;
+        var image = document.getElementById("viewer-image");
+        var caption = document.getElementById("viewer-caption");
+        var captionWrap = document.getElementById("viewer-caption-wrap");
+        var counter = document.getElementById("viewer-counter");
+        var current = 0;
+
+        function show(index) {
+          current = (index + tiles.length) % tiles.length;
+          var tile = tiles[current];
+          var thumb = tile.querySelector("img");
+          image.src = tile.getAttribute("data-full");
+          image.alt = thumb ? thumb.alt : "";
+          var text = tile.getAttribute("data-caption") || "";
+          caption.textContent = text;
+          captionWrap.classList.toggle("hidden", !text);
+          counter.textContent = (current + 1) + " / " + tiles.length;
+        }
+
+        function open(index) {
+          show(index);
+          dialog.showModal();
+        }
+
+        tiles.forEach(function (tile, index) {
+          tile.addEventListener("click", function (event) {
+            event.preventDefault();
+            open(index);
+          });
+        });
+
+        document.getElementById("viewer-close").addEventListener("click", function () { dialog.close(); });
+        document.getElementById("viewer-prev").addEventListener("click", function () { show(current - 1); });
+        document.getElementById("viewer-next").addEventListener("click", function () { show(current + 1); });
+        dialog.addEventListener("click", function (event) {
+          if (event.target === dialog) dialog.close();
+        });
+        dialog.addEventListener("keydown", function (event) {
+          if (event.key === "ArrowLeft") { event.preventDefault(); show(current - 1); }
+          if (event.key === "ArrowRight") { event.preventDefault(); show(current + 1); }
+        });
+
+        function openFromHash() {
+          var match = /^#photo-(\d+)$/.exec(window.location.hash || "");
+          if (!match) return;
+          for (var i = 0; i < tiles.length; i++) {
+            if (tiles[i].id === "photo-" + match[1]) { open(i); return; }
+          }
+        }
+        openFromHash();
+        window.addEventListener("hashchange", openFromHash);
+      })();
+    </script>
+  {% endif %}
 {% endblock %}
 
 {% block footer %}
