@@ -10,12 +10,17 @@
     <a href="{{ public_url }}" class="inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-brand-700 hover:bg-slate-50">View public page</a>
   </div>
 
-  <form id="upload" method="post" enctype="multipart/form-data" class="mb-6 rounded-2xl border-2 border-dashed border-line bg-white p-6">
+  <form id="upload" method="post" enctype="multipart/form-data" class="mb-6">
     {% csrf_token %}
-    <label for="id_photos" class="block text-sm font-semibold">Drop photos here or choose files</label>
-    <input id="id_photos" type="file" name="photos" multiple accept="image/jpeg,image/png,image/webp" class="mt-2 block w-full text-sm text-slate-600">
-    <p class="mt-1 text-xs text-slate-500">JPG, PNG or WebP, up to 2 MB each. Pictures are shrunk to at most 1600 px on the longest side.</p>
-    <button type="submit" class="mt-4 inline-flex h-11 items-center rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700">Upload photos</button>
+    <label id="photo-drop" for="id_photos" class="block cursor-pointer rounded-2xl border-2 border-dashed border-line bg-white p-8 text-center transition-colors hover:border-brand-600 hover:bg-brand-50">
+      <span class="block text-sm font-semibold">Drop photos here or choose files</span>
+      <span class="mt-1 block text-xs text-slate-500">JPG, PNG or WebP, up to 2 MB each. Pictures are shrunk to at most 1600 px on the longest side.</span>
+      <input id="id_photos" type="file" name="photos" multiple accept="image/jpeg,image/png,image/webp" data-photo-input class="sr-only">
+    </label>
+    <div class="mt-3 flex flex-wrap items-center gap-3">
+      <button type="submit" class="inline-flex h-11 items-center rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700">Upload photos</button>
+      <p class="text-xs text-slate-500">Choosing files starts the upload straight away.</p>
+    </div>
   </form>
 
   <p class="mb-6 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200">Only publish photos of children when their parents have given permission. Do not put children's names in captions.</p>
@@ -40,4 +45,38 @@
   {% else %}
     {% include "components/empty_state.html" with title="No gallery photos yet" text="Upload photos of school life — sports day, assemblies, projects. They appear on your public page as soon as you upload them." %}
   {% endif %}
+
+  <script>
+    (function () {
+      var form = document.getElementById("upload");
+      var input = document.getElementById("id_photos");
+      var drop = document.getElementById("photo-drop");
+      var headerLink = document.querySelector('a[href="#upload"]');
+      if (headerLink && input) {
+        headerLink.addEventListener("click", function (event) {
+          event.preventDefault();
+          input.click();
+        });
+      }
+      if (!drop || !input) return;
+      ["dragenter", "dragover"].forEach(function (name) {
+        drop.addEventListener(name, function (event) {
+          event.preventDefault();
+          drop.classList.add("border-brand-600", "bg-brand-50");
+        });
+      });
+      ["dragleave", "drop"].forEach(function (name) {
+        drop.addEventListener(name, function (event) {
+          event.preventDefault();
+          drop.classList.remove("border-brand-600", "bg-brand-50");
+        });
+      });
+      drop.addEventListener("drop", function (event) {
+        var files = event.dataTransfer && event.dataTransfer.files;
+        if (!files || !files.length) return;
+        input.files = files;
+        if (form) form.submit();
+      });
+    })();
+  </script>
 {% endblock %}

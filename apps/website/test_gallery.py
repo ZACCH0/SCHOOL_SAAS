@@ -214,6 +214,25 @@ def test_owner_and_admin_open_the_gallery_manager(client, site, login_as, role):
 
 
 @pytest.mark.django_db
+def test_gallery_upload_controls_open_the_picker_and_auto_submit(
+    client, site, login_as
+):
+    login_as(site, Role.OWNER)
+
+    content = client.get(reverse("website:gallery")).content.decode()
+
+    # Clicking the drop zone label or the header "Upload photos" link opens
+    # the hidden multi-file input, and data-photo-input submits on change.
+    assert 'for="id_photos"' in content
+    assert 'id="id_photos"' in content
+    assert 'name="photos"' in content
+    assert "multiple" in content
+    assert "data-photo-input" in content
+    assert 'href="#upload"' in content
+    assert 'action_url' not in content
+
+
+@pytest.mark.django_db
 def test_managers_see_uploaded_photos_with_status_and_edit_link(
     client, site, login_as
 ):

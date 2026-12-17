@@ -2,7 +2,7 @@
 
 Single source of truth for where the project stands. Rules for updating it are in `AGENTS.md` section 9.
 
-**Last updated:** 2026-12-17 (T21b: the school photo gallery is built and committed — manager at `/website/gallery/` with batch upload, captions and show/hide, public "Life at school" preview on the home page and full gallery at `/schools/<slug>/gallery/`. Suite **784 passed**. The owner's own `templates/accounts/login.html` edit is still uncommitted and was not touched. T18 items 2-4 still blocked by the owner's network, which cannot reach `*.onrender.com`)
+**Last updated:** 2026-12-17 (T21b: the school photo gallery is built and committed — manager at `/website/gallery/` with batch upload, captions and show/hide, public "Life at school" preview on the home page and full gallery at `/schools/<slug>/gallery/`. Fix: the "Upload photos" button and drop zone now open the file picker and upload as soon as files are chosen. Suite **785 passed**. The owner's own `templates/accounts/login.html` edit is still uncommitted and was not touched. T18 items 2-4 still blocked by the owner's network, which cannot reach `*.onrender.com`)
 **Current phase:** Modules 1-4 hard complete. Agreed order 2026-11-12: T17 (verified) → T18 deploy → T20 profile photos → T21 public school pages → final UI pass; Analytics stays optional (owner decides later).
 **Current task:** T21 school public home page — **IN PROGRESS; T21a DONE (verified by owner 2026-12-17), T21b DONE (unverified by owner)**. Agreed split with the owner: T21a public page foundation, T21b gallery, T21c news, T21d admissions info (no online form yet). **T21b** (commit `85cf09f`) added `GalleryPhoto` (migration `website.0001`), the manager page `/website/gallery/` (multi-file upload, "On website"/"Hidden" chips, edit page for caption + published state, parental-permission warning), and the public gallery: a 6-picture "Life at school" preview on the home page plus the full page `/schools/<slug>/gallery/`. 39 new tests, suite **784 passed**. News and the admissions info page are not built yet.
 
@@ -29,7 +29,7 @@ Single source of truth for where the project stands. Rules for updating it are i
 
 3. **Next build task:** **T21c news** (`NewsPost` model + public-only manager; home "Latest news" section from the design canvas), then T21d admissions info page. T18 items 2-4 stay blocked until a network can reach `*.onrender.com`.
 
-4. **State to trust:** `784 passed`, `manage.py check` clean, `makemigrations --check` no changes, CSS rebuilt. Branch `main`, **16 commits ahead of `origin/main` — nothing pushed yet.**
+4. **State to trust:** `785 passed`, `manage.py check` clean, `makemigrations --check` no changes, CSS rebuilt. Branch `main`, **18 commits ahead of `origin/main` — nothing pushed yet.**
 
 Live-site steps are in "Next task" above and in `DEPLOY.md` §8.
 
@@ -79,6 +79,14 @@ Statuses: `TODO`, `IN PROGRESS`, `DONE (unverified)`, `DONE (verified)`.
 | P3 | Parent portal step 3: report card HTML + PDF for linked parents | DONE (verified) | Owner opened/downloaded the PDF from the portal; label size fixed on their feedback. 20 portal tests; 376 passed |
 
 ## Task log (newest first)
+
+### T21b fix: the "Upload photos" button now opens the file picker (2026-12-17, 785 passed)
+- **Owner report:** "when i click on upload photo it doest not work". Root cause: the page-header "Upload photos" action was a plain `<a href="#upload">` anchor (only scrolled to the already-visible form) and the file input was a small native control, so clicking the main button appeared to do nothing. The server upload itself was fine (all upload tests passed)
+- **Fix (`templates/website/gallery.html`):** the whole dashed drop zone is now a `<label for="id_photos">` that opens the picker; the header "Upload photos" link calls `input.click()`; the file input is `sr-only` with `data-photo-input`, so the existing base.html delegated `change` listener submits the form as soon as files are chosen; drag-and-drop sets `input.files` and submits. Kept a visible submit button as fallback and the text "Choosing files starts the upload straight away."
+- **Test (1 new):** `test_gallery_upload_controls_open_the_picker_and_auto_submit` asserts the label/input wiring, `multiple`, `data-photo-input` and the header link
+- **Checks:** CSS rebuilt, full suite **785 passed** (784 + 1)
+- **Files:** `templates/website/gallery.html`, `apps/website/test_gallery.py`, `static/css/output.css`
+- **Commit:** `fix: gallery upload button opens the file picker`
 
 ### T21b: school photo gallery manager and public gallery pages (2026-12-17, 784 passed)
 - **Why:** T21b of the agreed split; design reference `Gallery manager.png` (upload box, amber parental-permission warning, grid with "On website"/"Hidden" chips and Edit) and the "Life at school" section on `School public home page.png`
