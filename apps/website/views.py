@@ -5,21 +5,23 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_safe
 
-from apps.academics.selectors import current_session
 from apps.schools.lookups import get_for_school_or_404
 from apps.schools.permissions import MANAGE_STRUCTURE_ROLES, role_required
 
-from .forms import GalleryPhotoForm, WebsiteSettingsForm
-from .models import GalleryPhoto
+from .forms import GalleryPhotoForm, NewsPostForm, WebsiteSettingsForm
+from .models import GalleryPhoto, NewsPost
 from .selectors import (
     public_gallery,
     public_home_context,
-    public_programmes,
+    public_news,
     public_school,
+    public_shell_context,
 )
 from .services import (
     add_gallery_photos,
+    create_news_post,
     update_gallery_photo,
+    update_news_post,
     update_website_settings,
 )
 
@@ -47,18 +49,21 @@ def public_gallery_page(request, slug):
     if school is None:
         raise Http404("No such school.")
     photos = list(public_gallery(school))
-    session = current_session(school)
-    return render(
-        request,
-        "public/gallery.html",
-        {
-            "school": school,
-            "photos": photos,
-            "has_gallery": bool(photos),
-            "has_contact": bool(school.address or school.phone or school.email),
-            "programmes": public_programmes(school, bool(session)),
-        },
-    )
+    context = public_shell_context(school)
+    context.update({"photos": photos, "has_gallery": bool(photos)})
+    return render(request, "public/gallery.html", context)
+
+
+@require_safe
+def public_news_page(request, slug):
+    """Every published news post of one active school, in full."""
+    school = public_school(slug)
+    if school is None:
+        raise Http404("No such school.")
+    posts = list(public_news(school))
+    context = public_shell_context(school)
+    context.update({"posts": posts, "has_news": bool(posts)})
+    return render(request, "public/news.html", context)
 
 
 @manager_only
@@ -147,4 +152,84 @@ def gallery_edit(request, pk):
         return redirect("website:gallery")
     return render(
         request, "website/gallery_edit.html", {"form": form, "photo": photo}
+    )
+
+
+@manager_only
+def news_page(request):
+    """Owner/admin: list the school's news posts with published state."""
+    school = request.school
+    posts = list(NewsPost.objects.for_school(school))
+    return render(
+        request,
+        "website/news.html",
+        {
+            "posts": posts,
+            "public_url": reverse("public:home", args=[school.slug]),
+        },
+    )
+
+
+@manager_only
+def news_create(request):
+    """Owner/admin: write a new news post for the public website."""
+    form = NewsPostForm(request.POST or None, initial={"is_published": True})
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        try:
+            post = create_news_post(
+                request,
+                title=data["title"],
+                body=data["body"],
+                is_published=data["is_published"],
+            )
+        except ValidationError as exc:
+            form.add_error(None, exc)
+        else:
+            if post.is_published:
+                messages.success(request, "News post added.")
+            else:
+                messages.success(
+                    request, "News post added. It is hidden from the public page."
+                )
+            return redirect("website:news")
+    return render(
+        request,
+        "website/news_form.html",
+        {"form": form, "post": None},
+    )
+
+
+@manager_only
+def news_edit(request, pk):
+    """Owner/admin: change a news post's text or whether it is published."""
+    post = get_for_school_or_404(NewsPost, request, pk=pk)
+    initial = {
+        "title": post.title,
+        "body": post.body,
+        "is_published": post.is_published,
+    }
+    form = NewsPostForm(request.POST or None, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        try:
+            changes = update_news_post(
+                request,
+                post,
+                title=data["title"],
+                body=data["body"],
+                is_published=data["is_published"],
+            )
+        except ValidationError as exc:
+            form.add_error(None, exc)
+        else:
+            if changes:
+                messages.success(request, "News post updated.")
+            else:
+                messages.info(request, "Nothing changed.")
+            return redirect("website:news")
+    return render(
+        request,
+        "website/news_form.html",
+        {"form": form, "post": post},
     )

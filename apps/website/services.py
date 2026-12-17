@@ -15,7 +15,7 @@ from apps.core.photos import WEBSITE_PHOTO_MAX_SIDE, read_photo
 from apps.schools.permissions import MANAGE_STRUCTURE_ROLES, require_role
 from apps.schools.service_helpers import ensure_owned
 
-from .models import GalleryPhoto
+from .models import GalleryPhoto, NewsPost
 
 TEXT_FIELDS = (
     "headline", "tagline", "about", "founded_year",
@@ -134,5 +134,75 @@ def update_gallery_photo(request, photo, *, caption, is_published):
     photo.save()
     record(
         request, "website.gallery_photo_updated", target=photo, fields=changes
+    )
+    return changes
+
+
+def _clean_news_text(title, body):
+    title = (title or "").strip()
+    body = (body or "").strip()
+    if not title:
+        raise ValidationError("Give the news post a title.")
+    if not body:
+        raise ValidationError("Write the news post before saving it.")
+    return title, body
+
+
+@transaction.atomic
+def create_news_post(request, *, title, body, is_published=True):
+    """Add a news post to request.school's public page.
+
+    Published immediately unless is_published is False; the wording for the
+    office comes from the caller. Returns the created NewsPost.
+    """
+    require_role(request, MANAGE_STRUCTURE_ROLES)
+    school = request.school
+    if school is None:
+        raise PermissionDenied
+
+    title, body = _clean_news_text(title, body)
+    post = NewsPost(
+        school=school,
+        title=title,
+        body=body,
+        is_published=bool(is_published),
+    )
+    post.save()
+    record(
+        request,
+        "website.news_post_created",
+        target=post,
+        title=post.title,
+        is_published=post.is_published,
+    )
+    return post
+
+
+@transaction.atomic
+def update_news_post(request, post, *, title, body, is_published):
+    """Change a news post's title, text or whether the public page shows it.
+
+    Returns the list of fields that actually changed (empty when nothing did).
+    """
+    require_role(request, MANAGE_STRUCTURE_ROLES)
+    ensure_owned(request, post)
+
+    title, body = _clean_news_text(title, body)
+    is_published = bool(is_published)
+    changes = []
+    for name, value in (
+        ("title", title),
+        ("body", body),
+        ("is_published", is_published),
+    ):
+        if getattr(post, name) != value:
+            setattr(post, name, value)
+            changes.append(name)
+
+    if not changes:
+        return []
+    post.save()
+    record(
+        request, "website.news_post_updated", target=post, fields=changes
     )
     return changes

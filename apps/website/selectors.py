@@ -9,10 +9,11 @@ from apps.classes.models import Level, SchoolClass
 from apps.schools.models import Membership, School
 from apps.students.models import Student
 
-from .models import GalleryPhoto
+from .models import GalleryPhoto, NewsPost
 
-# The home page shows a preview; the full gallery page lists every picture.
+# The home page shows previews; the dedicated pages list everything.
 GALLERY_HOME_LIMIT = 6
+NEWS_HOME_LIMIT = 3
 
 
 def public_school(slug):
@@ -71,16 +72,35 @@ def public_gallery(school):
     return GalleryPhoto.objects.for_school(school).filter(is_published=True)
 
 
+def public_news(school):
+    """Published news posts of this school, newest first."""
+    return NewsPost.objects.for_school(school).filter(is_published=True)
+
+
+def public_shell_context(school):
+    """Template facts every public page needs for the shared header."""
+    session = current_session(school)
+    return {
+        "school": school,
+        "programmes": public_programmes(school, bool(session)),
+        "has_gallery": public_gallery(school).exists(),
+        "has_news": public_news(school).exists(),
+        "has_contact": bool(school.address or school.phone or school.email),
+    }
+
+
 def public_home_context(school):
     """Everything the public home page shows, read from real school data."""
     session = current_session(school)
     gallery = list(public_gallery(school)[:GALLERY_HOME_LIMIT])
-    return {
-        "school": school,
-        "stats": public_stats(school),
-        "programmes": public_programmes(school, bool(session)),
-        "current_session": session,
-        "has_contact": bool(school.address or school.phone or school.email),
-        "gallery": gallery,
-        "has_gallery": bool(gallery),
-    }
+    news = list(public_news(school)[:NEWS_HOME_LIMIT])
+    context = public_shell_context(school)
+    context.update(
+        {
+            "stats": public_stats(school),
+            "current_session": session,
+            "gallery": gallery,
+            "news": news,
+        }
+    )
+    return context

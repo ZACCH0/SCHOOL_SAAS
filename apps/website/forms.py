@@ -70,3 +70,20 @@ class GalleryPhotoForm(forms.Form):
         required=False, label="Show on the public website",
         help_text="Untick to hide the picture from visitors. It stays here.",
     )
+
+
+class NewsPostForm(forms.Form):
+    title = forms.CharField(
+        max_length=200, label="Headline",
+        help_text="Short title shown in Latest news and at the top of the post.",
+    )
+    body = forms.CharField(
+        widget=forms.Textarea(attrs={"rows": 8}), label="News text",
+        help_text="Plain text. Leave a blank line to start a new paragraph.",
+    )
+    is_published = forms.BooleanField(
+        required=False, label="Show on the public website",
+        help_text=(
+            "Untick to hide the post from visitors. It stays here."
+        ),
+    )

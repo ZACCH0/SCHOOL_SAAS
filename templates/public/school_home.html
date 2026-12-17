@@ -121,6 +121,26 @@
     </section>
   {% endif %}
 
+  {# ----- Latest news: newest published posts ----- #}
+  {% if has_news %}
+    <section id="news" class="mx-auto max-w-6xl px-4 py-12">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-2xl font-bold tracking-tight">Latest news</h2>
+        <a href="{% url 'public:news' school.slug %}" class="inline-flex h-11 items-center rounded-lg border border-brand-600 px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50">All news</a>
+      </div>
+      <ul class="mt-6 divide-y divide-line overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-line">
+        {% for post in news %}
+          <li>
+            <a href="{% url 'public:news' school.slug %}#post-{{ post.pk }}" class="flex flex-wrap items-center justify-between gap-2 px-5 py-4 hover:bg-brand-50">
+              <span class="font-semibold text-brand-700">{{ post.title }}</span>
+              <time datetime="{{ post.created_at|date:'Y-m-d' }}" class="text-sm text-slate-500">{{ post.created_at|date:"j M Y" }}</time>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
   {# ----- Admissions band ----- #}
   <section id="admissions" class="bg-brand-50 py-10">
     <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4">

@@ -1,0 +1,48 @@
+{% extends "public/base.html" %}
+
+{% block title %}News — {{ school.name }}{% endblock %}
+
+{% block meta %}
+  <meta name="description" content="News from {{ school.name }}">
+{% endblock %}
+
+{% block header %}
+  {% include "public/_header.html" %}
+{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-3xl px-4 py-10">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <p class="text-sm font-semibold text-brand-700">{{ school.name }}</p>
+        <h1 class="mt-1 text-3xl font-bold tracking-tight">News</h1>
+      </div>
+      <a href="{% url 'public:home' school.slug %}" class="inline-flex h-11 items-center rounded-lg border border-brand-600 px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50">Back to home</a>
+    </div>
+
+    {% if posts %}
+      <div class="mt-8 space-y-5">
+        {% for post in posts %}
+          <article id="post-{{ post.pk }}" class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-line">
+            <h2 class="text-xl font-bold tracking-tight">{{ post.title }}</h2>
+            <time datetime="{{ post.created_at|date:'Y-m-d' }}" class="mt-1 block text-sm text-slate-500">{{ post.created_at|date:"j M Y" }}</time>
+            <div class="mt-4 text-slate-600">{{ post.body|linebreaks }}</div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="mt-8 rounded-2xl bg-white p-10 text-center shadow-sm ring-1 ring-line">
+        <h2 class="text-lg font-bold">No news yet</h2>
+        <p class="mx-auto mt-2 max-w-md text-slate-600">{{ school.name }} has not published any news yet. Please check back later.</p>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}
+
+{% block footer %}
+  <footer class="border-t border-line bg-white py-6">
+    <p class="mx-auto max-w-6xl px-4 text-center text-sm text-slate-600">
+      {{ school.name }} &middot; Powered by Skulmark
+    </p>
+  </footer>
+{% endblock %}

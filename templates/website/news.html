@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Website news{% endblock %}
+
+{% block content %}
+  {% url 'website:news_create' as create_url %}
+  {% include "components/page_header.html" with title="School news" crumb="Website" subtitle="Posts on your public page's Latest news section. Hidden posts stay here but are not published." action_url=create_url action_label="New post" %}
+
+  <div class="mb-6 flex flex-wrap gap-2 text-sm font-semibold">
+    <a href="{% url 'website:settings' %}" class="inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-brand-700 hover:bg-slate-50">Page settings</a>
+    <a href="{% url 'website:gallery' %}" class="inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-brand-700 hover:bg-slate-50">Photo gallery</a>
+    <a href="{{ public_url }}" class="inline-flex h-11 items-center rounded-lg border border-slate-300 px-4 text-brand-700 hover:bg-slate-50">View public page</a>
+  </div>
+
+  {% if posts %}
+    <ul class="divide-y divide-line overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-line">
+      {% for post in posts %}
+        <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+          <div class="min-w-0">
+            <p class="font-semibold">{{ post.title }}</p>
+            <time datetime="{{ post.created_at|date:'Y-m-d' }}" class="text-xs text-slate-500">{{ post.created_at|date:"j M Y" }}</time>
+          </div>
+          <div class="flex items-center gap-3">
+            {% if post.is_published %}
+              {% include "components/status_chip.html" with label="On website" kind="ok" %}
+            {% else %}
+              {% include "components/status_chip.html" with label="Hidden" kind="neutral" %}
+            {% endif %}
+            <a href="{% url 'website:news_edit' post.pk %}" class="inline-flex h-11 items-center text-sm font-semibold text-brand-700 hover:underline">Edit</a>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    {% include "components/empty_state.html" with title="No news yet" text="Write about admissions, events, results or notices for families. A post goes live on your public page as soon as you save it." action_url=create_url action_label="Write the first post" %}
+  {% endif %}
+{% endblock %}

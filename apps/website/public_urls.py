@@ -7,4 +7,5 @@ app_name = "public"
 urlpatterns = [
     path("", views.school_home, name="home"),
     path("gallery/", views.public_gallery_page, name="gallery"),
+    path("news/", views.public_news_page, name="news"),
 ]
