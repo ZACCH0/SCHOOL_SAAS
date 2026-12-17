@@ -23,7 +23,7 @@ from apps.schools.service_helpers import ensure_owned
 from .models import GalleryPhoto, NewsPost
 
 TEXT_FIELDS = (
-    "headline", "tagline", "about", "founded_year",
+    "headline", "tagline", "about", "admissions_text", "founded_year",
     "motto", "address", "phone", "email",
 )
 

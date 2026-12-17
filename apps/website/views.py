@@ -28,7 +28,7 @@ from .services import (
 manager_only = role_required(*MANAGE_STRUCTURE_ROLES)
 
 INITIAL_FIELDS = (
-    "headline", "tagline", "about", "motto", "founded_year",
+    "headline", "tagline", "about", "admissions_text", "motto", "founded_year",
     "address", "phone", "email",
 )
 
@@ -64,6 +64,17 @@ def public_news_page(request, slug):
     context = public_shell_context(school)
     context.update({"posts": posts, "has_news": bool(posts)})
     return render(request, "public/news.html", context)
+
+
+@require_safe
+def public_admissions_page(request, slug):
+    """How to apply for admission to one active school. No online form."""
+    school = public_school(slug)
+    if school is None:
+        raise Http404("No such school.")
+    return render(
+        request, "public/admissions.html", public_shell_context(school)
+    )
 
 
 @manager_only

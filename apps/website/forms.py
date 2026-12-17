@@ -30,6 +30,15 @@ class WebsiteSettingsForm(forms.Form):
         widget=forms.Textarea(attrs={"rows": 4}), required=False,
         help_text="A few sentences about the school for the About section.",
     )
+    admissions_text = forms.CharField(
+        widget=forms.Textarea(attrs={"rows": 5}), required=False,
+        label="Admissions information",
+        help_text=(
+            "Shown on the public Admissions page — how to apply, what to "
+            "bring and any requirements. Leave empty to show only the "
+            "class list and school office details."
+        ),
+    )
     hero_photo = forms.FileField(
         required=False, validators=[validate_photo_size], help_text=PHOTO_HELP,
     )

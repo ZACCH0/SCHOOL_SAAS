@@ -27,7 +27,7 @@
           {% endif %}
         </p>
         <div class="mt-6 flex flex-wrap gap-3">
-          <a href="#admissions" class="inline-flex h-11 items-center rounded-lg bg-white px-5 text-sm font-semibold text-brand-700 hover:bg-brand-50">Apply for admission</a>
+          <a href="{% url 'public:admissions' school.slug %}" class="inline-flex h-11 items-center rounded-lg bg-white px-5 text-sm font-semibold text-brand-700 hover:bg-brand-50">Apply for admission</a>
           {% if has_contact %}
             <a href="#contact" class="inline-flex h-11 items-center rounded-lg border border-white/70 px-5 text-sm font-semibold text-white hover:bg-white/10">Take a tour</a>
           {% endif %}
@@ -161,7 +161,7 @@
         {% endif %}
       </div>
       {% if has_contact %}
-        <a href="#contact" class="inline-flex h-11 items-center rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700">Apply for admission</a>
+        <a href="{% url 'public:admissions' school.slug %}" class="inline-flex h-11 items-center rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700">Apply for admission</a>
       {% endif %}
     </div>
   </section>

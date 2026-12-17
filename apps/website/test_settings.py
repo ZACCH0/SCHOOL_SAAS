@@ -38,6 +38,7 @@ def payload(school, **overrides):
         "headline": school.headline,
         "tagline": school.tagline,
         "about": school.about,
+        "admissions_text": school.admissions_text,
         "motto": school.motto,
         "founded_year": "" if school.founded_year is None else school.founded_year,
         "address": school.address,
@@ -186,6 +187,43 @@ def test_saving_text_updates_the_school_and_writes_one_audit_entry(
             "motto", "address", "phone", "email",
         ]
     }
+
+
+@pytest.mark.django_db
+def test_admissions_text_is_saved_and_shown_on_the_public_admissions_page(
+    client, site, login_as
+):
+    login_as(site, Role.OWNER)
+
+    response = client.post(
+        reverse("website:settings"),
+        payload(
+            site,
+            admissions_text="  Visit the office with the birth certificate.  ",
+        ),
+        follow=True,
+    )
+
+    assert response.status_code == 200
+    assert "Website page updated." in response.content.decode()
+    site.refresh_from_db()
+    assert site.admissions_text == "Visit the office with the birth certificate."
+    assert website_audits().get().metadata == {"fields": ["admissions_text"]}
+
+    public = client.get(reverse("public:admissions", args=["alpha"])).content.decode()
+    assert "Visit the office with the birth certificate." in public
+
+
+@pytest.mark.django_db
+def test_settings_page_prefills_the_admissions_text(client, site, login_as):
+    site.admissions_text = "Bring two passport photographs."
+    site.save(update_fields=["admissions_text"])
+    login_as(site, Role.OWNER)
+
+    content = client.get(reverse("website:settings")).content.decode()
+
+    assert 'name="admissions_text"' in content
+    assert "Bring two passport photographs." in content
 
 
 @pytest.mark.django_db

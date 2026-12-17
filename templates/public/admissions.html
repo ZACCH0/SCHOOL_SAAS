@@ -1,0 +1,93 @@
+{% extends "public/base.html" %}
+
+{% block title %}Admissions — {{ school.name }}{% endblock %}
+
+{% block meta %}
+  <meta name="description" content="Admissions at {{ school.name }}">
+{% endblock %}
+
+{% block header %}
+  {% include "public/_header.html" %}
+{% endblock %}
+
+{% block content %}
+  <section class="mx-auto max-w-3xl px-4 py-10">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <p class="text-sm font-semibold text-brand-700">{{ school.name }}</p>
+        <h1 class="mt-1 text-3xl font-bold tracking-tight">Admissions</h1>
+      </div>
+      <a href="{% url 'public:home' school.slug %}" class="inline-flex h-11 items-center rounded-lg border border-brand-600 px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50">Back to home</a>
+    </div>
+
+    <div class="mt-6 rounded-2xl bg-brand-50 p-6 ring-1 ring-line">
+      {% if current_session %}
+        <h2 class="text-xl font-bold tracking-tight text-brand-700">Admissions are open for {{ current_session.name }}</h2>
+        <p class="mt-1 text-sm text-slate-600">Applications are made at the school office{% if school.phone %} — call {{ school.phone }}{% endif %}.</p>
+      {% else %}
+        <h2 class="text-xl font-bold tracking-tight text-brand-700">Admissions</h2>
+        <p class="mt-1 text-sm text-slate-600">Contact the school office to ask about admission.</p>
+      {% endif %}
+    </div>
+
+    {% if school.admissions_text %}
+      <section id="admissions-info" class="mt-8">
+        <h2 class="text-xl font-bold tracking-tight">Admissions information</h2>
+        <div class="mt-3 rounded-2xl bg-white p-6 text-slate-600 shadow-sm ring-1 ring-line">{{ school.admissions_text|linebreaks }}</div>
+      </section>
+    {% endif %}
+
+    {% if programmes %}
+      <section id="classes" class="mt-8">
+        <h2 class="text-xl font-bold tracking-tight">Classes offered</h2>
+        <div class="mt-3 grid gap-3 sm:grid-cols-2">
+          {% for programme in programmes %}
+            <div class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-line">
+              <h3 class="font-bold">{{ programme.name }}</h3>
+              <p class="mt-1 text-sm text-slate-600">{{ programme.classes_label }}</p>
+              {% if programme.admissions_open %}
+                <span class="mt-3 inline-flex rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-ok">Admissions open</span>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    {% if has_contact %}
+      <section id="contact" class="mt-8">
+        <h2 class="text-xl font-bold tracking-tight">Contact the school office</h2>
+        <div class="mt-3 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-line">
+          <dl class="space-y-4 text-sm">
+            {% if school.address %}
+              <div>
+                <dt class="font-semibold">Address</dt>
+                <dd class="mt-1 text-slate-600">{{ school.address|linebreaksbr }}</dd>
+              </div>
+            {% endif %}
+            {% if school.phone %}
+              <div>
+                <dt class="font-semibold">Phone</dt>
+                <dd class="mt-1"><a href="tel:{{ school.phone }}" class="font-semibold text-brand-700 hover:underline">{{ school.phone }}</a></dd>
+              </div>
+            {% endif %}
+            {% if school.email %}
+              <div>
+                <dt class="font-semibold">Email</dt>
+                <dd class="mt-1"><a href="mailto:{{ school.email }}" class="font-semibold text-brand-700 hover:underline">{{ school.email }}</a></dd>
+              </div>
+            {% endif %}
+          </dl>
+        </div>
+      </section>
+    {% endif %}
+  </section>
+{% endblock %}
+
+{% block footer %}
+  <footer class="border-t border-line bg-white py-6">
+    <p class="mx-auto max-w-6xl px-4 text-center text-sm text-slate-600">
+      {{ school.name }} &middot; Powered by Skulmark
+    </p>
+  </footer>
+{% endblock %}

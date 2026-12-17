@@ -42,6 +42,8 @@ class School(models.Model):
     headline = models.CharField(max_length=200, blank=True)
     tagline = models.CharField(max_length=255, blank=True)
     about = models.TextField(blank=True)
+    # Shown on the public Admissions page: how to apply, what to bring, etc.
+    admissions_text = models.TextField(blank=True)
     founded_year = models.PositiveSmallIntegerField(null=True, blank=True)
     hero_photo = models.ImageField(
         upload_to=school_hero_photo_path,

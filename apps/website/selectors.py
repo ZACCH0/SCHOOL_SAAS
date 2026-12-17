@@ -82,6 +82,7 @@ def public_shell_context(school):
     session = current_session(school)
     return {
         "school": school,
+        "current_session": session,
         "programmes": public_programmes(school, bool(session)),
         "has_gallery": public_gallery(school).exists(),
         "has_news": public_news(school).exists(),
@@ -91,14 +92,12 @@ def public_shell_context(school):
 
 def public_home_context(school):
     """Everything the public home page shows, read from real school data."""
-    session = current_session(school)
     gallery = list(public_gallery(school)[:GALLERY_HOME_LIMIT])
     news = list(public_news(school)[:NEWS_HOME_LIMIT])
     context = public_shell_context(school)
     context.update(
         {
             "stats": public_stats(school),
-            "current_session": session,
             "gallery": gallery,
             "news": news,
         }
