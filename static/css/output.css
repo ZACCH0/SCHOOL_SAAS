@@ -609,6 +609,9 @@
     --tw-translate-y: calc(calc(1 / 2 * 100%) * -1);
     translate: var(--tw-translate-x) var(--tw-translate-y);
   }
+  .scale-\[1\.04\] {
+    scale: 1.04;
+  }
   .cursor-default {
     cursor: default;
   }

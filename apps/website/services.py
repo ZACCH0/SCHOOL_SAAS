@@ -3,15 +3,20 @@
 Only the school office (owner/admin) may do this, only for their own school
 (taken from ``request.school``), and every change is audited in the same
 transaction. Photos go through the same Pillow check as profile photos and
-are shrunk to WEBSITE_PHOTO_MAX_SIDE; a fresh file name is generated per
-upload so a replaced picture never shows a cached old one.
+are shrunk to WEBSITE_PHOTO_MAX_SIDE; gallery photos are remade into a fixed
+4:3 frame (see apps.core.photos.read_gallery_photo). A fresh file name is
+generated per upload so a replaced picture never shows a cached old one.
 """
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
 from apps.audit.services import record
-from apps.core.photos import WEBSITE_PHOTO_MAX_SIDE, read_photo
+from apps.core.photos import (
+    WEBSITE_PHOTO_MAX_SIDE,
+    read_gallery_photo,
+    read_photo,
+)
 from apps.schools.permissions import MANAGE_STRUCTURE_ROLES, require_role
 from apps.schools.service_helpers import ensure_owned
 
@@ -26,6 +31,13 @@ TEXT_FIELDS = (
 def _photo_content(upload, label):
     try:
         return read_photo(upload, max_side=WEBSITE_PHOTO_MAX_SIDE)
+    except ValidationError as exc:
+        raise ValidationError(f"{label}: {' '.join(exc.messages)}") from exc
+
+
+def _gallery_content(upload, label):
+    try:
+        return read_gallery_photo(upload)
     except ValidationError as exc:
         raise ValidationError(f"{label}: {' '.join(exc.messages)}") from exc
 
@@ -90,7 +102,7 @@ def add_gallery_photos(request, uploads, *, caption=""):
     prepared = []
     for upload in uploads:
         label = getattr(upload, "name", "") or "Photo"
-        prepared.append(_photo_content(upload, label))
+        prepared.append(_gallery_content(upload, label))
 
     caption = (caption or "").strip()
     created = []

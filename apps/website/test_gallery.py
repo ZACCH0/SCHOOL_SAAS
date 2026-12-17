@@ -335,11 +335,88 @@ def test_owner_uploads_a_photo_it_is_resized_published_and_audited(
     assert photo.image.name.endswith(".jpg")
     with Image.open(photo.image.path) as image:
         assert image.format == "JPEG"
-        assert image.size == (1600, 800)
+        assert image.size == (1200, 900)
     entry = AuditLog.objects.get(action=ADDED)
     assert entry.school == site
     assert entry.actor == membership.user
     assert entry.metadata == {"count": 1, "photo_ids": [photo.pk]}
+
+
+@pytest.mark.django_db
+def test_portrait_and_landscape_uploads_both_become_the_same_4x3_frame(
+    client, site, login_as, make_photo
+):
+    login_as(site, Role.OWNER)
+
+    response = client.post(
+        reverse("website:gallery"),
+        {
+            "photos": [
+                make_photo(size=(600, 1200), name="portrait.jpg"),
+                make_photo(size=(1600, 900), name="landscape.jpg"),
+            ]
+        },
+        follow=True,
+    )
+
+    assert response.status_code == 200
+    assert "2 photos added." in response.content.decode()
+    photos = list(GalleryPhoto.objects.for_school(site))
+    assert len(photos) == 2
+    for photo in photos:
+        with Image.open(photo.image.path) as image:
+            assert image.format == "JPEG"
+            assert image.size == (1200, 900)
+
+
+def make_old_gallery_photo(school, size=(736, 1104), *, caption="Old photo"):
+    """A row stored the way uploads worked before the 4:3 frame."""
+    from io import BytesIO
+
+    from django.core.files.base import ContentFile
+
+    buffer = BytesIO()
+    Image.new("RGB", size, (200, 60, 60)).save(buffer, format="JPEG")
+    photo = GalleryPhoto(school=school, caption=caption, is_published=True)
+    photo.image.save("old.jpg", ContentFile(buffer.getvalue()), save=False)
+    photo.save()
+    return photo
+
+
+@pytest.mark.django_db
+def test_remake_gallery_photos_command_frames_old_pictures_and_is_safe_to_rerun(
+    site,
+):
+    from io import StringIO
+
+    from django.core.files.storage import default_storage
+    from django.core.management import call_command
+
+    old = make_old_gallery_photo(site, size=(736, 1104))
+    old_name = old.image.name
+
+    dry = StringIO()
+    call_command("remake_gallery_photos", "--dry-run", stdout=dry)
+    old.refresh_from_db()
+    assert "Would remake 1 gallery photo(s)" in dry.getvalue()
+    assert old.image.name == old_name
+
+    out = StringIO()
+    call_command("remake_gallery_photos", stdout=out)
+    old.refresh_from_db()
+    assert "Remade 1 gallery photo(s)" in out.getvalue()
+    assert old.image.name != old_name
+    assert not default_storage.exists(old_name)
+    with Image.open(old.image.path) as image:
+        assert image.format == "JPEG"
+        assert image.size == (1200, 900)
+
+    # Second run: the picture is already 1200 x 900, nothing is re-encoded.
+    again = StringIO()
+    call_command("remake_gallery_photos", stdout=again)
+    old.refresh_from_db()
+    assert "Remade 0 gallery photo(s); 1 already 1200 x 900." in again.getvalue()
+    assert old.image.name != old_name
 
 
 @pytest.mark.django_db
